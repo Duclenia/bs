@@ -169,7 +169,7 @@ class HomeController extends Controller
                 'ps.nome AS advogado_nome',
                 'ps.sobrenome AS advogado_sobrenome',
             )
-            ->whereIn('a.activo', ['OPEN', 'TO FORWARD'])
+      
             ->where('a.data', date('Y-m-d'))
             ->get();
         $data['appoint_calander'] = $getAppointment;

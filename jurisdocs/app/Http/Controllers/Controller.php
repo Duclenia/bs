@@ -2,34 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Admin;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Http\Request;
-use DB;
+use Illuminate\Support\Facades\DB;
 use App\Models\Imposto;
 
 class Controller extends BaseController
 {
     use AuthorizesRequests, DispatchesJobs, ValidatesRequests;
-    
-    public function common_check_exist(Request $request) {
+
+    public function common_check_exist(Request $request)
+    {
 
         if ($request->id == "") {
             if ($request->condition_db_field != "") {
                 $count = DB::table($request->table)
-                        ->where($request->db_field, '=', $request->form_field)
-                        ->where($request->condition_db_field, '=', $request->condition_form_field)
-                        // ->where('advocate_id',$advocate_id)
-                        ->where('activo', 'S')
-                        ->count();
+                    ->where($request->db_field, '=', $request->form_field)
+                    ->where($request->condition_db_field, '=', $request->condition_form_field)
+                    // ->where('advocate_id',$advocate_id)
+                    ->where('activo', 'S')
+                    ->count();
             } else {
                 $count = DB::table($request->table)
-                        ->where($request->db_field, '=', $request->form_field)
-                        // ->where('advocate_id',$advocate_id)
-                        ->where('activo', 'S')
-                        ->count();
+                    ->where($request->db_field, '=', $request->form_field)
+                    // ->where('advocate_id',$advocate_id)
+                    ->where('activo', 'S')
+                    ->count();
             }
             if ($count == 0) {
                 return 'true';
@@ -38,21 +40,21 @@ class Controller extends BaseController
             }
         } else {
             if ($request->condition_db_field != "") {
-                
+
                 $count = DB::table($request->table)
-                        ->where($request->db_field, '=', $request->form_field)
-                        ->where('id', '<>', $request->id)
-                        ->where($request->condition_db_field, '=', $request->condition_form_field)
-                        // ->where('advocate_id',$advocate_id)
-                        ->where('activo', 'S')
-                        ->count();
+                    ->where($request->db_field, '=', $request->form_field)
+                    ->where('id', '<>', $request->id)
+                    ->where($request->condition_db_field, '=', $request->condition_form_field)
+                    // ->where('advocate_id',$advocate_id)
+                    ->where('activo', 'S')
+                    ->count();
             } else {
                 $count = DB::table($request->table)
-                        ->where($request->db_field, '=', $request->form_field)
-                        ->where('id', '<>', $request->id)
-                        // ->where('advocate_id',$advocate_id)        
-                        ->where('activo', 'S')
-                        ->count();
+                    ->where($request->db_field, '=', $request->form_field)
+                    ->where('id', '<>', $request->id)
+                    // ->where('advocate_id',$advocate_id)
+                    ->where('activo', 'S')
+                    ->count();
             }
 
             if ($count == 0) {
@@ -78,10 +80,10 @@ class Controller extends BaseController
     public function getCaseSubType(Request $request)
     {
         $records = DB::table('case_types')
-                ->where('parent_id', $request->id)
-                ->where('is_active', 'Yes')
-                ->orderBy('case_type_name', 'asc')
-                ->get();
+            ->where('parent_id', $request->id)
+            ->where('is_active', 'Yes')
+            ->orderBy('case_type_name', 'asc')
+            ->get();
         foreach ($records as $record) {
             echo '<option value="' . $record->id . '">' . $record->case_type_name . '</option>';
         }
@@ -91,20 +93,22 @@ class Controller extends BaseController
     {
 
         $records = DB::table('courts')
-                ->where('court_type_id', $request->id)
-                ->where('is_active', 'Yes')
-                ->orderBy('court_name', 'asc')
-                ->get();
+            ->where('court_type_id', $request->id)
+            ->where('is_active', 'Yes')
+            ->orderBy('court_name', 'asc')
+            ->get();
         foreach ($records as $record) {
             echo '<option value="' . $record->id . '">' . $record->court_name . '</option>';
         }
     }
 
-    public function getData(Request $request) {
+    public function getData(Request $request)
+    {
         dd($request);
     }
 
-    public function advocateSetUpWizard() {
+    public function advocateSetUpWizard()
+    {
         $advocate_id = $this->getLoginUserId();
         $detail = Admin::findorfail($advocate_id);
         $country = DB::table('countries')->where('id', 101)->first();
@@ -113,7 +117,8 @@ class Controller extends BaseController
         return view('admin.client-user.client_setup_wizard', ['detail' => $detail, 'country' => $country, 'advocate_id' => $advocate_id, 'states' => $states]);
     }
 
-    public function getTaxById(Request $request) {
+    public function getTaxById(Request $request)
+    {
 
 
         $tax = $request->id;
@@ -131,21 +136,22 @@ class Controller extends BaseController
         return $thml;
     }
 
-//    public function getLoginUserId() {
-//
-//        if (Auth::guard('admin')->user()) {
-//            $type = auth()->user();
-//            if ($type->is_user_type == 'ADVOCATE') {
-//                return $type->id;
-//            } elseif ($type->is_user_type == 'STAFF') {
-//                return $type->advocate_id;
-//            }
-//        } elseif (Auth::guard('superadmin')->user()) {
-//            return 0;
-//        }
-//    }
+    //    public function getLoginUserId() {
+    //
+    //        if (Auth::guard('admin')->user()) {
+    //            $type = auth()->user();
+    //            if ($type->is_user_type == 'ADVOCATE') {
+    //                return $type->id;
+    //            } elseif ($type->is_user_type == 'STAFF') {
+    //                return $type->advocate_id;
+    //            }
+    //        } elseif (Auth::guard('superadmin')->user()) {
+    //            return 0;
+    //        }
+    //    }
 
-    public function getLoginUserNameById($id) {
+    public function getLoginUserNameById($id)
+    {
 
         if ($id != '') {
             $name = DB::table('admin')->where('id', $id)->first();
@@ -165,40 +171,23 @@ class Controller extends BaseController
         $id = $request->id;
         $status = $request->status;
         $table = $request->table;
-
-        $record = DB::table($table)->where('id', $id)->first();
-
         if ($table == 'agenda') {
-            $redirect_url = url('admin/appointment');
-            $lableName = 'Appointments';
-            $name = $record->activo;
-        } else {
-
-
-            $name = $record->$table_field;
-            $lableName = str_replace('_', ' ', $table);
+            $change = DB::table($table)->where('id', $id)->update(['activo' => $status]);
         }
-        
-        if ($record->activo == 'Yes') {
-            $status_flag = 'Activo';
-        } else {
-            $status_flag = 'Inactivo';
+        if ($table == 'payment_receiveds') {
+            $change = DB::table($table)->where('id', $id)->update(['status' => $status]);
+            $agenda_id = DB::table('agenda')
+                ->join('factura', 'agenda.id', 'factura.agenda_id')
+                ->join('payment_receiveds', 'factura.id', 'payment_receiveds.factura_id')
+                ->where('payment_receiveds.id', $id)
+                ->get('agenda.id')->first();
+            if ($status == 'em analise' || $status == 'rejeitado' || $status == 'pendente') {
+                $change_agenda = DB::table('agenda')->where('id', $agenda_id->id)->update(['activo' => 'PENDING']);
+            } else {
+
+                $change_agenda = DB::table('agenda')->where('id', $agenda_id->id)->update(['activo' => 'OPEN']);
+            }
         }
-        if ($status == 'Yes') {
-            $status_flag_request = 'Activo';
-        } else {
-            $status_flag_request = 'Inactivo';
-        }
-
-        $msg = ucwords($lableName) . '. status has been changed for ' . $name;
-        $activity = 'from ' . $status_flag . ' to ' . $status_flag_request;
-
-
-        $change = DB::table($table)->where('id', $id)->update(['activo' => $status]);
-
-        //activity logs
-
-
         if ($change) {
             echo json_encode(array("status" => TRUE));
         } else {

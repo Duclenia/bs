@@ -194,20 +194,12 @@ class clientUserController extends Controller
         ]);
 
         $client = Admin::findOrFail($request->advocate_id);
-        //check folder exits if not exit then creat automatic
+
         $pathCheck = public_path() . config('constants.CLIENT_FOLDER_PATH');
         if (!file_exists($pathCheck)) {
             File::makeDirectory($pathCheck, $mode = 0777, true, true);
         }
 
-        //profile image upload
-        /* if ($request->hasFile('image')) {
-          $image = $request->file('image');
-          $name = time().'_'.rand(1,4).$image->getClientOriginalName();
-          $destinationPath = public_path() . config('constants.CLIENT_FOLDER_PATH');
-          $image->move($destinationPath, $name);
-          $client->profile_img=$name;
-          } */
         if ($request->hasFile('image')) {
             $data = $request->imagebase64;
 

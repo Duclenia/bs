@@ -77,9 +77,34 @@ class AppointmentController extends Controller
         return $data;
     }
 
+    public function checkAppointmentExists(Request $request)
+    {
+        try {
+            $cliente_id = $request->cliente_id;
+            $advogado_id = $request->advogado_id;
+            $data = $request->data;
+
+            if (!$cliente_id || !$advogado_id || !$data) {
+                return response()->json(['exists' => false]);
+            }
+
+            $exists = Agenda::where('cliente_id', $cliente_id)
+                ->where('advogado_id', $advogado_id)
+                ->whereDate('data', date('Y-m-d', strtotime($data)))
+                ->where('activo', '!=', 'CANCEL BY CLIENT')
+                ->where('activo', '!=', 'CANCEL BY ADVOCA')
+                ->where('activo', '!=', 'CANCEL BY ADVOCATE')
+                ->exists();
+
+            return response()->json(['exists' => $exists]);
+        } catch (\Exception $e) {
+            return response()->json(['exists' => false, 'error' => $e->getMessage()]);
+        }
+    }
+
     public function store(StoreAppointment $request)
     {
-       
+
         try {
 
             $agenda = $this->criarAgenda($request);
@@ -327,11 +352,13 @@ class AppointmentController extends Controller
         try {
             DB::beginTransaction();
             $agenda = Agenda::findOrFail($request->agendamento_id);
+            $old_advogado=$agenda->advogado_id;
             $agenda->update([
                 'advogado_id' => $request->novo_advogado_id,
                 'data' => $request->nova_data,
                 'hora' => $request->novo_horario,
-                'activo' => 'TO FORWARD'
+                'activo' => 'TO FORWARD',
+                'id_old_advogado'=>$old_advogado
             ]);
             DB::commit();
 

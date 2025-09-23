@@ -131,7 +131,7 @@
                                                                    value="{{old('f_name', $user->admin->pessoasingular->nome)}}" autocomplete="off">
                                                         </div>
 
-                                                        
+
                                                         <div class="col-md-6 col-sm-12 col-xs-12">
                                                             <label for="last_name">{{__('Last Name')}} <span
                                                                     class="text-danger">*</span></label>

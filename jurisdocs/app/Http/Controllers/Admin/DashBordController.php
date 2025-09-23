@@ -14,6 +14,7 @@ use DB;
 use PDF;
 use App\Models\Admin;
 use App\Helpers\LogActivity;
+use Illuminate\Support\Facades\DB as FacadesDB;
 
 class DashBordController extends Controller
 {
@@ -187,7 +188,7 @@ class DashBordController extends Controller
         //                ->where('activo', 'S')
         //                ->count();
 
-        $data['case_total'] = DB::table('processo AS p')
+        $data['case_total'] = FacadesDB::table('processo AS p')
             ->where('activo', 'S')
             //                ->when($checkTask['type'] == "ADV", function ($query) use($checkTask) {
             //                    $query->leftJoin('processo_membro AS pm', 'pm.processo_id', '=', 'p.id');
@@ -256,7 +257,6 @@ class DashBordController extends Controller
                 'a.cliente_id AS client_id',
                 'a.type As type'
             )
-            ->where('a.activo', ['OPEN', 'TO FORWARD'])
             ->where('a.data', date('Y-m-d'))
             ->get();
         $data['appoint_calander'] = $getAppointment;
@@ -530,7 +530,7 @@ class DashBordController extends Controller
             ->leftjoin('admin AS adm', 'adm.user_id', '=', 'a.advogado_id')
             ->leftjoin('pessoasingular AS ps', 'ps.id', '=', 'adm.pessoasingular_id')
             ->whereDate('data', $date)
-             ->where('a.activo', ['OPEN', 'TO FORWARD'])
+
             ->count();
         $totalRec = $totalData;
         // $totalData = DB::table('appointments')->count();
@@ -631,7 +631,7 @@ class DashBordController extends Controller
                 'a.type'
             )
             ->whereDate('a.data', $date)
-            ->where('a.activo', ['OPEN', 'TO FORWARD'])
+
             ->orderBy('a.hora', 'asc')
             ->get();
 

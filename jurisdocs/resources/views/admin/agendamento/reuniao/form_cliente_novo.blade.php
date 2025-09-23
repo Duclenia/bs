@@ -3,7 +3,7 @@
         <div class="form-group">
             @if (!empty($advogado_list) && count($advogado_list) > 0)
                 <label class="discount_text">Seleccionar o Advogado
-                    <er class="rest">*</er>
+                    <span class="text-danger">*</span>
                 </label>
                 <select class="form-control selct2-width-100" name="advogado_id" id="select_advogado_exist">
                     <option value="">Seleccionar Advogado</option>
@@ -61,4 +61,3 @@
     </div>
 </div>
 <br>
-

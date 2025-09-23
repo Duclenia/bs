@@ -104,8 +104,8 @@ class HorarioAdvogadoController extends Controller
         }
 
         $dia = HorarioAdvogado::where('day_of_week', $request->day_of_week)
-                             ->where('advogado_id', $request->advocate_id)
-                             ->first();
+            ->where('advogado_id', $request->advocate_id)
+            ->first();
 
         if ($dia) {
             $dia->update($data);
@@ -241,14 +241,14 @@ class HorarioAdvogadoController extends Controller
                 $row['id'] = $start;
             }
 
-            $row['day_of_week'] = htmlspecialchars(($item->day_of_week)?$item->day_of_week_pt:'-');
+            $row['day_of_week'] = htmlspecialchars(($item->day_of_week) ? $item->day_of_week_pt : '-');
 
             if ($item->start_time) {
                 $time_inicio = date('g:i a', strtotime($item->start_time));
                 $time_fim = date('g:i a', strtotime($item->end_time));
             }
             $row['time'] = ($item->start_time) ? $time_inicio . ' - ' . $time_fim : '-';
-            $row['interval_minutes'] = htmlspecialchars(($item->interval_minutes)?$item->interval_minutes:'-');
+            $row['interval_minutes'] = htmlspecialchars(($item->interval_minutes) ? $item->interval_minutes : '-');
             $row['breaks'] = $item->breaks ? implode(', ', $item->breaks) : '-';
 
             if ($item->day_off == 1)
@@ -323,7 +323,7 @@ class HorarioAdvogadoController extends Controller
         $bookedTimes = \DB::table('agenda')
             ->whereDate('data', $date)
             ->pluck('hora')
-            ->map(function($time) {
+            ->map(function ($time) {
                 return \Carbon\Carbon::parse($time)->format('H:i');
             })
             ->toArray();
@@ -414,8 +414,10 @@ class HorarioAdvogadoController extends Controller
         $bookedTimes = \DB::table('agenda')
             ->whereDate('data', $date)
             ->where('advogado_id', $advogado_id)
+            ->whereNotIn('activo', ['PENDING', 'CANCEL BY CLIENT', 'CANCEL BY ADVOCA'])
+
             ->pluck('hora')
-            ->map(function($time) {
+            ->map(function ($time) {
                 return \Carbon\Carbon::parse($time)->format('H:i');
             })
             ->toArray();

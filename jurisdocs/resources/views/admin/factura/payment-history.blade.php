@@ -43,36 +43,23 @@
                                             @endif
                                         </td>
                                         <td>
-                                            <select class="form-control form-control-sm payment-status"
-                                                data-payment-id="{{ $history->id }}"
-                                                style="width: 120px; font-size: 12px;">
-
+                                            <select name="status" class="appointment-select2" id="status"
+                                                onchange="change_status('{{ $history->id }}', getval(this), 'payment_receiveds')">
                                                 <option value="pendente"
-                                                    @if ($history->status == 'pendente') selected @endif
-                                                    style="color: #f39c12;">
-                                                    Pendente
-                                                </option>
-
+                                                    {{ ($history->status ?? 'pendente') == 'pendente' ? 'selected' : '' }}
+                                                    style="color: #f39c12;">Pendente</option>
                                                 <option value="aprovado"
-                                                    @if ($history->status == 'aprovado') selected @endif
-                                                    style="color: #27ae60;">
-                                                    Confirmado
-                                                </option>
-
+                                                    {{ ($history->status ?? 'pendente') == 'aprovado' ? 'selected' : '' }}
+                                                    style="color: #27ae60;">Confirmado</option>
                                                 <option value="rejeitado"
-                                                    @if ($history->status == 'rejeitado') selected @endif
-                                                    style="color: #e74c3c;">
-                                                    Rejeitado
-                                                </option>
-
-
-
+                                                    {{ ($history->status ?? 'pendente') == 'rejeitado' ? 'selected' : '' }}
+                                                    style="color: #e74c3c;">Rejeitado</option>
+                                                <option value="em analise"
+                                                    {{ ($history->status ?? 'pendente') == 'em analise' ? 'selected' : '' }}
+                                                    style="color: #f39c12;">Em análise</option>
                                             </select>
                                         </td>
-                                        <td><a href="javascript:void(0);" tabindex="0" class="text-right"
-                                                data-placement="bottom" data-toggle="popover" data-trigger="focus"
-                                                title="Remarks" data-content="{{ $history->note ?? 'N/A' }}"><i
-                                                    class="fa fa-eye"></a></td>
+                                        <td>{{ $history->note }}</td>
                                     </tr>
                                 @empty
                                     <tr>
@@ -87,45 +74,74 @@
         </div>
     </div>
 </div>
-
 <script>
-    $(document).ready(function() {
-        "use strict";
-        $('[data-toggle="tooltip"]').tooltip();
-        $('[data-toggle="popover"]').popover();
+    var common_change_state = '{{ url('common_change_state') }}';
 
-        // Handle status change
-        $('.payment-status').on('change', function() {
-            var paymentId = $(this).data('payment-id');
-            var newStatus = $(this).val();
-            var selectElement = $(this);
+    function getval(element) {
+        return element.value;
+    }
 
-            $.ajax({
-                url: '{{ route('admin.payment.update-status') }}',
-                method: 'POST',
-                data: {
-                    _token: '{{ csrf_token() }}',
-                    payment_id: paymentId,
-                    status: newStatus
-                },
-                success: function(response) {
-                    if (response.success) {
-                        toastr.success('Status atualizado com sucesso!');
-                    } else {
-                        toastr.error('Erro ao atualizar status');
+    function change_status(id, status, table) {
+        console.log(id, status, table, common_change_state);
+        $.confirm({
+            title: 'Tem a certeza de que pretende alterar o estado?',
+            content: 'Esta ação irá alterar o estado do agendamento.',
+            icon: 'fa fa-question-circle',
+            animation: 'scale',
+            closeAnimation: 'scale',
+            opacity: 0.5,
+            buttons: {
+                confirm: {
+                    text: 'Sim!',
+                    btnClass: 'btn-orange',
+                    action: function() {
+                        $.ajaxSetup({
+                            headers: {
+                                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                            }
+                        });
+                        $.ajax({
+                            url: common_change_state,
+                            type: "POST",
+                            dataType: "JSON",
+                            data: {
+                                id: id,
+                                status: status,
+                                table: table
+                            },
+                            async: false,
+                            success: function(data) {
+                                if (data.errors) {
+                                    message.fire({
+                                        type: 'error',
+                                        title: 'Error',
+                                        text: "Problem in delete!!! Please try again."
+                                    });
+                                } else {
+                                    message.fire({
+                                        type: 'success',
+                                        title: 'Sucesso',
+                                        text: "Estado alterado com sucesso."
+                                    });
+                                }
+                                var d = $('#Appointmentdatatable').DataTable();
+                                d.destroy();
+                                DatatableRemoteAjaxDemo.init();
+                            },
+                            error: function(jqXHR, textStatus, errorThrown) {
+                                alert('Error adding / update data', errorThrown);
+                            }
+                        });
                     }
                 },
-                error: function() {
-                    toastr.error('Erro ao atualizar status');
-                    // Revert to previous value on error
-                    selectElement.val(selectElement.data('previous-value'));
+                cancel: {
+                    text: 'Cancelar',
+                    btnClass: 'btn-default',
+                    action: function() {
+                        // Apenas fechar o diálogo
+                    }
                 }
-            });
+            }
         });
-
-        // Store previous value before change
-        $('.payment-status').on('focus', function() {
-            $(this).data('previous-value', $(this).val());
-        });
-    });
+    }
 </script>

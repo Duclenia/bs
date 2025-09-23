@@ -432,6 +432,7 @@ class FacturaController extends Controller
                     $nestedData['options'] = $this->action([
                         'view' => url('admin/create-Invoice-view-detail/' . $factura->id . '/view'),
                         'print' => url('admin/create-Invoice-view-detail/' . $factura->id . '/print'),
+
                         'payment_histroy_modal' => collect([
                             'id' => $factura->id,
                             'action' => url('admin/show_payment_history/' . $factura->id),

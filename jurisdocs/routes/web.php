@@ -136,6 +136,8 @@ Route::group(['prefix' => 'admin', 'namespace' => 'Admin', 'middleware' => ['aut
     Route::post('tasks/data-list', 'TarefaController@TaskList')->name('task.list');
     Route::post('tasks/data-status', 'TarefaController@changeStatus')->name('task.status');
     Route::get('tasks/notifications', 'TarefaController@getNotificacao')->name('task.notification');
+    Route::get('task/relatorio', 'TarefaController@relatorio')->name('task.relatorio');
+    Route::post('task/gerar-relatorio', 'TarefaController@gerarRelatorio')->name('tarefas.gerarRelatorio');
 
     //-----------------------Plano-------------------------//
     Route::resource('plano', 'PlanoController');
@@ -160,7 +162,7 @@ Route::group(['prefix' => 'admin', 'namespace' => 'Admin', 'middleware' => ['aut
     Route::get('show_payment_history/{id}', 'FacturaController@paymentHistory')->name('paymentHistory');
     Route::post('payment/update-status', 'FacturaController@updateStatus')->name('admin.payment.update-status');
     Route::get('create-Invoice-view/{id?}', 'FacturaController@CreateInvoiceView');
-    Route::get('create-Invoice-view-detail/{id}/{p}', 'FacturaController@CreateInvoiceViewDetail');
+    Route::get('create-Invoice-view-detail/{id}/{p}', 'FacturaController@CreateInvoiceViewDetail')->name('factura.viewDetail');
     Route::post('getClientDetailById', 'FacturaController@getClientDetailById')->name('getClientDetailById');
     Route::post('add_invoice', 'FacturaController@storeInvoice')->name('store_invoice');
     Route::post('edit_invoice', 'FacturaController@editInvoice')->name('edit_invoice');
@@ -173,12 +175,18 @@ Route::group(['prefix' => 'admin', 'namespace' => 'Admin', 'middleware' => ['aut
     Route::get('consulta_index', 'AppointmentController@index_consulta')->name('consulta_index');
     Route::post('appointment/data-list', 'AppointmentController@appointmentList')->name('appointment.list');
     Route::post('getMobileno', 'AppointmentController@getMobileno')->name('getMobileno');
+    Route::post('check-appointment-exists', 'AppointmentController@checkAppointmentExists')->name('checkAppointmentExists');
 
     //------------------Agenda Reuniao----------------------------//
     Route::resource('reuniao', 'AppointmentReuniaoController');
     Route::get('reuniao/{id}/show', 'AppointmentReuniaoController@show')->name('reuniao.show');
     Route::post('appointment/reuniao/data-list', 'AppointmentReuniaoController@appointmentList')->name('appointmentReuniao.list');
     Route::post('getMobileno/reuniao', 'AppointmentReuniaoController@getMobileno')->name('getMobileno');
+    Route::post('reuniao/{id}/add-nota', 'AppointmentReuniaoController@addNota')->name('reuniao.addNota');
+    Route::get('reuniao/{id}/get-notas', 'AppointmentReuniaoController@getNotas')->name('reuniao.getNotas');
+    Route::get('reuniao/{id}/get-tarefas', 'AppointmentReuniaoController@getTarefasReuniao')->name('reuniao.getTarefas');
+    Route::get('reuniaos/relatorio', 'AppointmentReuniaoController@relatorio')->name('reuniao.relatorio');
+    Route::post('reuniao/gerar-relatorio', 'AppointmentReuniaoController@gerarRelatorio')->name('reuniao.gerarRelatorio');
     //------------------Agenda consulta----------------------------//
     Route::resource('consulta', 'AppointmentConsultaController');
     Route::get('consulta/{id}/show', 'AppointmentConsultaController@show')->name('consulta.show');
@@ -312,6 +320,8 @@ Route::group(['prefix' => 'admin', 'namespace' => 'Admin', 'middleware' => ['aut
     Route::get('registar-processo/{areaprocessual}', 'ProcessoController@create');
     Route::post('allCaseList', 'ProcessoController@allCaseList');
     Route::get('select2Case', 'ProcessoController@select2Case')->name('select2Case');
+    Route::get('select2Reuniao', 'TarefaController@select2Reuniao')->name('select2Reuniao');
+    Route::get('select2Consulta', 'TarefaController@select2Consulta')->name('select2Consulta');
     Route::get('case-list/{id}', 'ProcessoController@caseListByClientId');
     Route::post('client/client_case_list', 'ProcessoController@client_case_list')->name('client.case_view.list');
     Route::post('allCaseList', 'ProcessoController@allCaseList');

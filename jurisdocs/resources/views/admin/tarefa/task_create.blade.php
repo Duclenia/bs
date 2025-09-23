@@ -6,7 +6,7 @@
     <div class="title_left">
         <h3>{{__('Add Task')}} </h3>
     </div>
-    
+
     <div class="title_right">
         <div class="form-group pull-right top_search">
             <a href="{{route('tarefas.index')}}" class="btn btn-primary">{{__('Back')}}</a>
@@ -45,7 +45,7 @@
                     </div>
 
                     <div class="row">
-                        
+
                         <div class="col-md-4 col-sm-12 col-xs-12 form-group">
                             <label for="hora_fim">Hora de t&eacute;rmino</label>
                             <input type="text" name="hora_termino" class="form-control" value="{{old('hora_termino')}}" id="hora_termino">
@@ -74,7 +74,7 @@
                     </div>
 
                     <div class="row">
-                        
+
                         <div class="col-md-4 col-sm-12 col-xs-12 form-group">
                             <label for="fullname">Respons&aacute;vel <span class="text-danger">*</span></label>
 
@@ -86,22 +86,37 @@
                             </select>
 
                         </div>
-                        
+
                         <div class="col-md-4 col-sm-12 col-xs-12 form-group">
                             <label for="fullname">Relacionada a</label>
                             <select class="form-control selct2-width-100" id="related" name="related">
                                 <option value="">Seleccionar</option>
                                 <option value="case">Processo</option>
+                                  <option value="reuniao">Reunião</option>
+                                    <option value="consulta">Consulta</option>
                                 <option value="other">Outra</option>
                             </select>
                         </div>
 
-                        <div class="col-md-4 col-sm-12 col-xs-12 form-group task_selection hide">
+                        <div class="col-md-4 col-sm-12 col-xs-12 form-group task_selection hide" id="case_selection">
                             <label for="related_id">Processo</label>
                             <select name="related_id" class="form-control selct2-width-100" id="related_id">
                                 <option value="">Seleccionar</option>
                             </select>
+                        </div>
 
+                        <div class="col-md-4 col-sm-12 col-xs-12 form-group task_selection hide" id="reuniao_selection">
+                            <label for="reuniao_id">Reunião</label>
+                            <select name="related_id" class="form-control selct2-width-100" id="reuniao_id">
+                                <option value="">Seleccionar</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4 col-sm-12 col-xs-12 form-group task_selection hide" id="consulta_selection">
+                            <label for="consulta_id">Consulta</label>
+                            <select name="related_id" class="form-control selct2-width-100" id="consulta_id">
+                                <option value="">Seleccionar</option>
+                            </select>
                         </div>
                     </div>
 
@@ -132,6 +147,14 @@
 <input type="hidden" name="select2Case"
        id="select2Case"
        value="{{route('select2Case') }}">
+
+<input type="hidden" name="select2Reuniao"
+       id="select2Reuniao"
+       value="{{route('select2Reuniao') }}">
+
+<input type="hidden" name="select2Consulta"
+       id="select2Consulta"
+       value="{{route('select2Consulta') }}">
 
 <input type="hidden" name="date_format_datepiker"
        id="date_format_datepiker"

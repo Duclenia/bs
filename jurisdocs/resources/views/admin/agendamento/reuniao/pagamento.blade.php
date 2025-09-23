@@ -1,6 +1,6 @@
 @if (auth()->user()->user_type === 'SuperAdmin')
     <div class="col-md-6 form-group">
-        <label for="custo">Custo da Reunião *</label>
+        <label for="custo">Custo da Reunião<span class="text-danger">*</span></label>
         <input type="number" class="form-control" id="custo" name="custo" step="0.01" min="0"
             value="{{ old('custo') }}" placeholder="0.00">
     </div>
@@ -8,7 +8,7 @@
 
 <div class="col-md-6">
     <div class="form-group">
-        <label>Forma de Pagamento <span class="required">*</span></label>
+        <label>Forma de Pagamento<span class="text-danger">*</span></label>
         <select class="form-control" name="forma_pagamento" id="forma_pagamento" required>
             <option value="">Selecione...</option>
             <option value="dinheiro">Dinheiro</option>
@@ -30,7 +30,7 @@
 <div class="col-md-12">
     <div class="contct-info">
         <div class="form-group">
-            <label>Comprovativo (PDF)</label>
+            <label>Comprovativo (PDF) <span class="text-danger">*</span></label>
             <input type="file" class="form-control" id="comprovativo" name="comprovativo" accept=".pdf">
             <small class="text-muted">Apenas arquivos PDF são aceitos (máx. 10MB)</small>
         </div>
@@ -53,3 +53,4 @@
         </div>
     </div>
 </div>
+

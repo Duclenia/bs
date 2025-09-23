@@ -47,7 +47,7 @@
                     </div>
 
                     <div class="row">
-                        
+
                         <div class="col-md-4 col-sm-12 col-xs-12 form-group">
                             <label for="hora_fim">Hora de t&eacute;rmino</label>
                             <input type="text" name="hora_termino" class="form-control" id="hora_termino" value="{{old('hora_termino', $task->hora_termino ?? null)}}">
@@ -80,7 +80,7 @@
                     </div>
 
                     <div class="row">
-                        
+
                         <div class="col-md-4 col-sm-12 col-xs-12 form-group">
                             <label for="fullname">Respons&aacute;vel <span class="text-danger">*</span></label>
 
@@ -103,39 +103,53 @@
                                 <option value="">Seleccionar</option>
                                 <option value="case"
                                         @if(isset($task) && $task->rel_type=='case') selected="" @endif
-                                        >Processo
-                            </option>
-
-                            <option value="other"
-                                    @if(isset($task) && $task->rel_type=='other') selected="" @endif>Outro
-                        </option>
-                    </select>
-                </div>
+                                        >Processo</option>
+                                <option value="reuniao"
+                                        @if(isset($task) && $task->rel_type=='reuniao') selected="" @endif
+                                        >Reunião</option>
+                                <option value="consulta"
+                                        @if(isset($task) && $task->rel_type=='consulta') selected="" @endif
+                                        >Consulta</option>
+                                <option value="other"
+                                        @if(isset($task) && $task->rel_type=='other') selected="" @endif
+                                        >Outro</option>
+                            </select>
+                        </div>
 
 
                 @php
-                $style = ($task->rel_type=="case")? '' : 'hide';
-
+                $caseStyle = ($task->rel_type=="case")? '' : 'hide';
+                $reuniaoStyle = ($task->rel_type=="reuniao")? '' : 'hide';
+                $consultaStyle = ($task->rel_type=="consulta")? '' : 'hide';
                 @endphp
 
-
-                <div class="col-md-4 col-sm-12 col-xs-12 form-group task_selection {{ $style }}">
-                    <label for="fullname">Processo</label>
-
-                    <select  class="form-control selct2-width-100" id="related_id" name="related_id">
+                <div class="col-md-4 col-sm-12 col-xs-12 form-group task_selection {{ $caseStyle }}" id="case_selection">
+                    <label for="related_id">Processo</label>
+                    <select class="form-control selct2-width-100" id="related_id" name="related_id">
                         <option value="">Seleccionar</option>
                         @foreach($cases as $key=>$val)
-
                         <option value="{{$val->id}}"
-                                @if(isset($task) && $task->rel_id == $val->id) selected="" @endif
-                                >
-                    <strong>{{($val->tipo_cliente == '2') ?  $val->nome.' '.$val->sobrenome : $val->instituicao }}</strong><br>
-                    <div>{{ 'No - '.$val->no_interno.'BSA' }}</div>
-                    </option>
-                    @endforeach
-                </select>
+                                @if(isset($task) && $task->rel_id == $val->id) selected="" @endif>
+                            <strong>{{($val->tipo_cliente == '2') ?  $val->nome.' '.$val->sobrenome : $val->instituicao }}</strong><br>
+                            <div>{{ 'No - '.$val->no_interno.'BSA' }}</div>
+                        </option>
+                        @endforeach
+                    </select>
+                </div>
 
-            </div>
+                <div class="col-md-4 col-sm-12 col-xs-12 form-group task_selection {{ $reuniaoStyle }}" id="reuniao_selection">
+                    <label for="reuniao_id">Reunião</label>
+                    <select name="related_id" class="form-control selct2-width-100" id="reuniao_id">
+                        <option value="">Seleccionar</option>
+                    </select>
+                </div>
+
+                <div class="col-md-4 col-sm-12 col-xs-12 form-group task_selection {{ $consultaStyle }}" id="consulta_selection">
+                    <label for="consulta_id">Consulta</label>
+                    <select name="related_id" class="form-control selct2-width-100" id="consulta_id">
+                        <option value="">Seleccionar</option>
+                    </select>
+                </div>
         </div>
 
         <div class="row">
@@ -165,6 +179,14 @@
 <input type="hidden" name="select2Case"
        id="select2Case"
        value="{{route('select2Case') }}">
+
+<input type="hidden" name="select2Reuniao"
+       id="select2Reuniao"
+       value="{{route('select2Reuniao') }}">
+
+<input type="hidden" name="select2Consulta"
+       id="select2Consulta"
+       value="{{route('select2Consulta') }}">
 
 <input type="hidden" name="date_format_datepiker"
        id="date_format_datepiker"

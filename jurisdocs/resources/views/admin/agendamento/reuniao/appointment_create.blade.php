@@ -110,6 +110,13 @@
             border: 1px solid #e9ecef;
         }
 
+        #existing-client-step2 {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
         #new-client-step3 h4 {
             color: #495057;
             margin-bottom: 20px;
@@ -300,7 +307,7 @@
                                             <button type="button" class="btn btn-default" id="back-to-step2">
                                                 <i class="fa fa-arrow-left"></i> Voltar
                                             </button>
-                                            <button type="submit" class="btn btn-success pull-right" id="btn_submit"
+                                            <button type="submit" class="btn btn-success pull-right" id="btn_submit_existing"
                                                 disabled>
                                                 <i class="fa fa-save" id="show_loader"></i>&nbsp;{{ __('Save') }}
                                             </button>
@@ -447,6 +454,7 @@
             // Função para encontrar elementos no contexto ativo
             function findActiveElements() {
                 const context = getActiveContext();
+
                 if (!context) return {};
 
                 return {
@@ -590,6 +598,7 @@
 
                 if (isPaymentStep) {
 
+
                     const {
                         checkbox,
                         dateInput,
@@ -598,15 +607,24 @@
                     } = findActiveElements();
 
                     if (checkbox) {
+
                         const isChecked = checkbox.checked;
-                        const isDateFilled = dateInput && dateInput.value.trim() !== '';
-                        const isTimeFilled = timeInput && timeInput.value.trim() !== '';
-                        canSubmit = isChecked && isDateFilled && isTimeFilled;
+                        canSubmit = isChecked;
+                    } else {
+                        canSubmit = false;
                     }
+                } else {
+                    canSubmit = false;
                 }
-                console.log('canSubmit before payment check:', canSubmit);
-                /*    if (btnSubmit) btnSubmit.disabled = !canSubmit; */
-                /*       if (btnSubmitExisting) btnSubmitExisting.disabled = !canSubmit; */
+
+
+                // Sempre atualizar o estado dos botões
+                if (btnSubmit) {
+                    btnSubmit.disabled = !canSubmit;
+                }
+                if (btnSubmitExisting) {
+                    btnSubmitExisting.disabled = !canSubmit;
+                }
             }
 
             // Gerar link da plataforma
@@ -703,8 +721,8 @@
 
                 // Atualizar estado inicial
                 updateSubmitButtons();
-                handleAreaChange(); // Verificar estado inicial da área
-                handleDocumentoChange(); // Verificar estado inicial do documento
+                handleAreaChange();
+                handleDocumentoChange();
             }
 
             // Event listeners para radio buttons

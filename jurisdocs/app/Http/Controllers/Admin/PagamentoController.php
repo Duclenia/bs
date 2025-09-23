@@ -76,12 +76,13 @@ class PagamentoController extends Controller
             'reference_number' => $request->referencia_pagamento,
             'note' => $request->observacoes_pagamento,
             'comprovativo' => $pdf,
-            'status' => 'pendente',
+            'status' => 'em análise',
             'payment_received_by' => auth()->user()->id,
+
         ]);
 
         if ($paymentReceived) {
-            return $this->CreateInvoiceViewDetail(encrypt($factura_id), 'print');
+            return redirect()->back()->with('success', 'Agendamento criado com sucesso');
         } else {
             Session::flash('error', 'Pagamento não registado.');
         }
@@ -93,7 +94,7 @@ class PagamentoController extends Controller
         return response()->json(['html' => $html], 200);
     }
 
-  
+
     public function uploadComprovativo(Request $request)
     {
         $request->validate([

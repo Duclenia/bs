@@ -24,6 +24,12 @@
                     </a>
                 </li>
             @endif
+            @if (isset($view_factura))
+                <li><a href="{{ $view_factura ?? 'javascrip:void(0)' }}">
+                        <i class="fa fa-eye"></i>&nbsp;&nbsp;Ver dados da factura
+                    </a>
+                </li>
+            @endif
 
             @if (isset($view_auto))
                 <li><a href="{{ $view_auto ?? 'javascrip:void(0)' }}" target="_blank">
@@ -84,8 +90,7 @@
             @endif
 
             @if (isset($payment_recevie_modal))
-
-            <li class="{{ isset($edit_permission) && $edit_permission == '1' ? '' : '' }}">
+                <li class="{{ isset($edit_permission) && $edit_permission == '1' ? '' : '' }}">
                     <a class="call-model " data-url="{{ $payment_recevie_modal->get('action', 'javaqscrip:void(0)') }}"
                         data-id={{ $payment_recevie_modal->get('id') }}
                         href="{{ $payment_recevie_modal->get('action', 'javaqscrip:void(0)') }}"
@@ -93,7 +98,6 @@
                             class="fa fa-money"></i>&nbsp;&nbsp;
                         {{ __('Payment Receive') }}</a>
                 </li>
-                
             @endif
 
             @if (isset($payment_histroy_modal))

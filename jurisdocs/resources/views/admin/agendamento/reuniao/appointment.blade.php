@@ -6,13 +6,21 @@
 @section('content')
     <div class="">
 
-        @component('component.heading', [
-            'page_title' => 'Agendamento de Reunião',
-            'action' => route('reuniao.create'),
-            'text' => 'Agendar',
-            'permission' => auth()->user()->can('appointment_add'),
-        ])
-        @endcomponent
+        <div class="page-title">
+            <div class="title_left">
+                <h3>Agendamento de Reunião</h3>
+            </div>
+            <div class="title_right">
+                <div class="form-group pull-right top_search">
+                    <a href="{{route('reuniao.relatorio')}}" class="btn btn-info" style="margin-right: 10px;">
+                        <i class="fa fa-file-pdf-o"></i> Relatório
+                    </a>
+                    @if(auth()->user()->can('appointment_add'))
+                        <a href="{{route('reuniao.create')}}" class="btn btn-primary">Agendar</a>
+                    @endif
+                </div>
+            </div>
+        </div>
 
         <div class="clearfix"></div>
 
@@ -61,11 +69,11 @@
                             <thead>
                                 <tr>
                                     <th>No</th>
-                                    <th width="20%">Entidade Reunião</th>
-                                    <th width="10%">Telefone</th>
-                                    <th width="10%">{{ __('Date') }}</th>
-                                    <th>{{ __('Time') }}</th>
-                                    <th data-orderable="false">Estado</th>
+                                    <th width="20%">Cliente</th>
+                                    <th width="20%">Advogado</th>
+                                    <th width="20%">Data da reunião</th>
+                                    <th width="20%">Estado (Agendamento) </th>
+                                    <th width="20%">Estado (Pagamento)</th>
                                     <th data-orderable="false">{{ __('Action') }}</th>
                                 </tr>
                             </thead>
@@ -76,54 +84,8 @@
         </div>
 
     </div>
+    <div id="load-modal"></div>
 
-    <div class="modal fade" id="forwardModal" tabindex="-1" role="dialog">
-        <div class="modal-dialog modal-lg" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Encaminhar para Outro Advogado</h5>
-                    <button type="button" class="close" data-dismiss="modal">
-                        <span>&times;</span>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <form id="forwardForm">
-                        <input type="hidden" id="consultaId" name="agendamento_id">
-
-                        <div class="form-group">
-                            <label>Selecionar Advogado <span class="text-danger">*</span></label>
-                            <select class="form-control" id="novoAdvogado" name="novo_advogado_id" required>
-                                <option value="">Selecionar Advogado</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Nova Data <span class="text-danger">*</span></label>
-                            <input type="date" class="form-control" id="novaData" name="nova_data" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Novo Horário <span class="text-danger">*</span></label>
-                            <select class="form-control" id="novoHorario" name="novo_horario" required>
-                                <option value="">Selecionar horário</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Motivo do Encaminhamento</label>
-                            <textarea class="form-control" name="motivo" rows="3" placeholder="Descreva o motivo do encaminhamento..."></textarea>
-                        </div>
-                    </form>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-primary" id="btnConfirmarEncaminhamento">Confirmar
-                        Encaminhamento</button>
-                </div>
-            </div>
-        </div>
-    </div>
-    <!-- Modal para Upload de Comprovativo -->
     <div class="modal fade" id="uploadModal" tabindex="-1" role="dialog">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
@@ -138,8 +100,8 @@
                         <input type="hidden" id="uploadConsultaId" name="agendamento_id">
                         <div class="form-group">
                             <label>Comprovativo (PDF) <span class="text-danger">*</span></label>
-                            <input type="file" class="form-control" id="comprovativo" name="comprovativo"
-                                accept=".pdf" required>
+                            <input type="file" class="form-control" id="comprovativo" name="comprovativo" accept=".pdf"
+                                required>
                             <small class="text-muted">Apenas arquivos PDF são aceitos (máx. 10MB)</small>
                         </div>
                     </form>
@@ -152,6 +114,17 @@
             </div>
         </div>
     </div>
+
+    <div class="modal fade" id="modal-common" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content" id="show_modal">
+
+            </div>
+        </div>
+    </div>
+
+
+
     <input type="hidden" name="token-value" id="token-value" value="{{ csrf_token() }}">
     <input type="hidden" name="date_format_datepiker" id="date_format_datepiker" value="{{ $date_format_datepiker }}">
     <input type="hidden" name="common_change_state" id="common_change_state" value="{{ url('common_change_state') }}">
@@ -159,7 +132,7 @@
 @endsection
 
 @push('js')
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
 
@@ -176,6 +149,7 @@
 
         };
     </script>
+
     <script src="{{ asset('assets/js/appointment/forward-lawyer.js') }}"></script>
     <script src="{{ asset('assets/js/appointment/upload-Payment.js') }}"></script>
 @endpush

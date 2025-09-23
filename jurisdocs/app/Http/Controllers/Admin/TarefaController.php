@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Requests\TaskRequest;
 use App\Http\Controllers\Controller;
-use App\Models\{Cliente,Processo,Tarefa,TarefaMembro};
+use App\Models\{Cliente, Processo, Tarefa, TarefaMembro};
 use App\Traits\DatatablTrait;
 use App\Models\ClienteParte;
 use DB;
@@ -18,15 +18,14 @@ class TarefaController extends Controller
 {
 
     use DatatablTrait;
-    
+
     private $admin;
     private $tarefa;
-    
+
     public function __construct(Admin $admin, Tarefa $tarefa)
-    {  
+    {
         $this->admin = $admin;
         $this->tarefa = $tarefa;
-        
     }
 
     /**
@@ -52,24 +51,40 @@ class TarefaController extends Controller
         if (Gate::denies('task_add'))
             return back();
 
-        $this->data['users'] = $this->admin->listarMembros();
+        $data['users'] = DB::table('users')
+            ->join('admin', 'admin.user_id', 'users.id')
+            ->join('pessoasingular', 'admin.pessoasingular_id', 'pessoasingular.id')
+            ->where('user_type', '!=', 'Cliente')->get();
 
-        return view('admin.tarefa.task_create', $this->data);
+        return view('admin.tarefa.task_create', $data);
     }
 
     public function getCaseDetail($id)
     {
-        
+
         $t = DB::table('processo AS p')
-                ->leftJoin('cliente AS cl', 'cl.id', '=', 'p.cliente_id')
-                ->leftJoin('tipoprocesso AS tp', 'tp.id', '=', 'p.tipoprocesso_id')
-                ->leftJoin('estadoprocesso AS s', 's.id', '=', 'p.estado')
-                ->leftJoin('tribunal AS t', 't.id', '=', 'p.tribunal_id')
-                ->leftJoin('juiz AS j', 'j.id', '=', 'p.juiz_id')
-                ->select('p.id AS id','p.no_interno' ,'p.no_processo AS case_number', 'p.prioridade', 's.estado', 'cl.nome', 'cl.sobrenome','cl.instituicao', 'cl.tipo AS tipo_cliente' ,'p.updated_by', 'cl.id AS advo_client_id', 'p.activo'
-                )
-                ->where('p.id', $id)
-                ->first();
+            ->leftJoin('cliente AS cl', 'cl.id', '=', 'p.cliente_id')
+            ->leftJoin('tipoprocesso AS tp', 'tp.id', '=', 'p.tipoprocesso_id')
+            ->leftJoin('estadoprocesso AS s', 's.id', '=', 'p.estado')
+
+            ->leftJoin('tribunal AS t', 't.id', '=', 'p.tribunal_id')
+            ->leftJoin('juiz AS j', 'j.id', '=', 'p.juiz_id')
+            ->select(
+                'p.id AS id',
+                'p.no_interno',
+                'p.no_processo AS case_number',
+                'p.prioridade',
+                's.estado',
+                'cl.nome',
+                'cl.sobrenome',
+                'cl.instituicao',
+                'cl.tipo AS tipo_cliente',
+                'p.updated_by',
+                'cl.id AS advo_client_id',
+                'p.activo'
+            )
+            ->where('p.id', $id)
+            ->first();
 
         return $t;
     }
@@ -114,9 +129,9 @@ class TarefaController extends Controller
         $search = $request->input('search.value');
 
         $customcollections = DB::table('tarefa AS task')
-                ->when($search, function ($query, $search) {
-            return $query->where('task_subject', 'LIKE', "%{$search}%");
-        });
+            ->when($search, function ($query, $search) {
+                return $query->where('task_subject', 'LIKE', "%{$search}%");
+            });
 
         $totalFiltered = $customcollections->count();
 
@@ -140,16 +155,27 @@ class TarefaController extends Controller
 
             $row['task_subject'] = htmlspecialchars($item->task_subject);
             if ($item->rel_id != 0) {
-                $val = $this->getCaseDetail($item->rel_id);
-                
-                $clientName = $val->tipo_cliente == 2 ? $val->nome. ' '.$val->sobrenome : $val->instituicao;
-
-                $case = '<b> ' . htmlspecialchars($clientName). '</b>
-                      <p>N&ordm; interno :<b> ' . str_pad($val->no_interno, 7, '0', STR_PAD_LEFT). 'HCAC</b></p>';
-               
+                if ($item->rel_type == 'processo') {
+                    $val = $this->getCaseDetail($item->rel_id);
+                    $clientName = $val->tipo_cliente == 2 ? $val->nome . ' ' . $val->sobrenome : $val->instituicao;
+                    $case = '<b> ' . htmlspecialchars($clientName) . '</b>
+                          <p>N&ordm; interno :<b> ' . str_pad($val->no_interno, 7, '0', STR_PAD_LEFT) . 'HCAC</b></p>';
+                } /*elseif ($item->rel_type == 'reuniao') {
+                    $val = $this->getAgendaDetail($item->rel_id, 'reuniao');
+                    $case = '<b>Reunião: ' . htmlspecialchars('y'). '</b>
+                          <p>Data: <b>' . date('d/m/Y H:i', strtotime($val->data)). '</b></p>';
+                } elseif ($item->rel_type == 'consulta') {
+                    $val = $this->getAgendaDetail($item->rel_id, 'consulta');
+                    $case = '<b>Consulta: ' . htmlspecialchars($val->vc_entidade). '</b>
+                          <p>Data: <b>' . date('d/m/Y H:i', strtotime($val->data)). '</b></p>';
+                }*/ else {
+                    $val = $this->getCaseDetail($item->rel_id);
+                    $clientName = $val->tipo_cliente == 2 ? $val->nome . ' ' . $val->sobrenome : $val->instituicao;
+                    $case = '<b> ' . htmlspecialchars($clientName) . '</b>
+                          <p>N&ordm; interno :<b> ' . str_pad($val->no_interno, 7, '0', STR_PAD_LEFT) . 'HCAC</b></p>';
+                }
                 $row['case'] = $case;
             } else {
-
                 $row['case'] = "Other";
             }
 
@@ -173,7 +199,7 @@ class TarefaController extends Controller
             } elseif ($taskStatus == 'concluída') {
                 $status = "Concluída";
                 $lableColor = 'label label-success';
-            } 
+            }
 
             $row['status'] = "<span class='" . $lableColor . "'>" . $status . "</span>";
 
@@ -248,7 +274,7 @@ class TarefaController extends Controller
         $tarefa->project_status = $request->project_status_id;
         $tarefa->prioridade = $request->priority;
         $tarefa->inicio = date('Y-m-d H:i:s', strtotime(LogActivity::commonDateFromat($request->start_date)));  //date('Y-m-d', strtotime($request->start_date));
-        $tarefa->hora_inicio = date('H:i:s', strtotime($request->hora_inicio)); ;
+        $tarefa->hora_inicio = date('H:i:s', strtotime($request->hora_inicio));;
         $tarefa->hora_termino = date('H:i:s', strtotime($request->hora_termino));
         $tarefa->descricao = $request->task_description;
         $tarefa->save();
@@ -256,15 +282,17 @@ class TarefaController extends Controller
 
         foreach ($request->assigned_to as $key => $value) {
             # Arrary in assigne employee...
-            $tarefaMembro = new TarefaMembro();
-            $tarefaMembro->tarefa_id = $tarefa->id;
-            $tarefaMembro->membro_id = $value;
-            $tarefaMembro->save();
+            if (Admin::find($value)) {
+                $tarefaMembro = new TarefaMembro();
+                $tarefaMembro->tarefa_id = $tarefa->id;
+                $tarefaMembro->membro_id = $value;
+                $tarefaMembro->save();
+            }
         }
-        
+
         $membros = $tarefa->membros;
-            
-            $this->tarefa->notificacao($membros, $tarefa);
+
+        $this->tarefa->notificacao($membros, $tarefa);
 
         return redirect()->route('tarefas.index')->with('success', "Tarefa criada.");
     }
@@ -275,7 +303,8 @@ class TarefaController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function show($id) {
+    public function show($id)
+    {
         //
         $data['single'] = array();
         $data['multiple'] = array();
@@ -296,33 +325,53 @@ class TarefaController extends Controller
      */
     public function edit($id)
     {
+
         $user = auth()->user();
-        
+
         if (!$user->can('task_edit'))
             return back();
-        
+
         $this->data['task'] = tarefa::findOrFail(decrypt($id));
         // dd(   $this->data['task']);
-        $this->data['users'] = $this->admin->listarMembros();
+        $this->data['users'] = DB::table('users')
+            ->join('admin', 'admin.user_id', 'users.id')
+            ->join('pessoasingular', 'admin.pessoasingular_id', 'pessoasingular.id')
+            ->select('admin.id', 'pessoasingular.nome', 'pessoasingular.sobrenome',)
+            ->where('user_type', '!=', 'Cliente')->get();
 
-        $this->data['cases'] = DB::table('processo AS p')
+        $this->data['cases'] = [];
+        if ($this->data['task']->rel_type == 'case' && $this->data['task']->rel_id) {
+            $this->data['cases'] = DB::table('processo AS p')
                 ->leftJoin('cliente AS ac', 'ac.id', '=', 'p.cliente_id')
                 ->leftJoin('tipoprocesso AS ct', 'ct.id', '=', 'p.tipoprocesso_id')
                 ->leftJoin('estadoprocesso AS s', 's.id', '=', 'p.estado')
                 ->leftJoin('tribunal AS t', 't.id', '=', 'p.tribunal_id')
                 ->leftJoin('juiz AS j', 'j.id', '=', 'p.juiz_id')
-                ->select('p.id AS id', 'p.no_processo','p.no_interno','p.prioridade', 's.estado', 'ac.nome', 'ac.sobrenome', 'ac.instituicao', 'ac.tipo AS tipo_cliente', 'p.updated_by', 'ac.id AS advo_client_id', 'p.activo'
+                ->select(
+                    'p.id AS id',
+                    'p.no_processo',
+                    'p.no_interno',
+                    'p.prioridade',
+                    's.estado',
+                    'ac.nome',
+                    'ac.sobrenome',
+                    'ac.instituicao',
+                    'ac.tipo AS tipo_cliente',
+                    'p.updated_by',
+                    'ac.id AS advo_client_id',
+                    'p.activo'
                 )
                 ->where('p.activo', 'S')
                 ->where('p.id', $this->data['task']->rel_id)
                 ->get();
-        
-        $this->data['user_ids'] = array();
+        }
+
+
 
         $this->data['user_ids'] = TarefaMembro::where('tarefa_id', decrypt($id))
-                                              ->pluck('membro_id')
-                                              ->toArray();
-    
+            ->pluck('membro_id')
+            ->toArray();
+
         return view('admin.tarefa.task_edit', $this->data);
     }
 
@@ -337,18 +386,10 @@ class TarefaController extends Controller
     {
 
         $tarefa = Tarefa::findorfail(decrypt($id));
-        if ($request->related == '' || $request->related == 'other') {
-            $tarefa->rel_type = 'other';
-            $tarefa->rel_id = 0;
-            $getTaskMember = TarefaMembro::select('id')
-                                           ->where('tarefa_id', decrypt($id))
-                                           ->delete();
-        } else {
-            $tarefa->rel_type = $request->related;
-            $tarefa->rel_id = $request->related_id;
-        }
 
-        // $task->project_type_task_id = $project_type_task_id;
+        $tarefa->rel_type = $request->related;
+        $tarefa->rel_id = $request->related_id;
+
         $tarefa->task_subject = $request->task_subject;
         $tarefa->project_status = $request->project_status_id;
         $tarefa->prioridade = $request->priority;
@@ -359,18 +400,80 @@ class TarefaController extends Controller
         $tarefa->save();
 
         $getTaskMember = TarefaMembro::select('id')
-                                          ->where('tarefa_id', $id)
-                                          ->delete();
+            ->where('tarefa_id', $id)
+            ->delete();
 
         foreach ($request->assigned_to as $key => $value) {
-            # Arrary in assigne employee...
-            $tarefaMembro = new TarefaMembro();
-            $tarefaMembro->tarefa_id = $tarefa->id;
-            $tarefaMembro->membro_id = $value;
-            $tarefaMembro->save();
+            if (DB::table('admin')->where('id', $value)->exists()) {
+                $exists = TarefaMembro::where('tarefa_id', $tarefa->id)
+                    ->where('membro_id', $value)
+                    ->exists();
+                
+                if (!$exists) {
+                    $tarefaMembro = new TarefaMembro();
+                    $tarefaMembro->tarefa_id = $tarefa->id;
+                    $tarefaMembro->membro_id = $value;
+                    $tarefaMembro->save();
+                }
+            }
         }
 
         return redirect()->route('tarefas.index')->with('success', "Tarefa actualizada.");
+    }
+
+    private function getAgendaDetail($id, $type)
+    {
+
+        if ($type == 'reuniao') {
+            return DB::table('agenda AS a')
+                ->join('agendamento_reuniaos AS ar', 'ar.agenda_id', '=', 'a.id')
+                ->leftJoin('cliente AS cl', 'cl.id', '=', 'a.cliente_id')
+                ->where('ar.id', $id)
+                ->select('a.*', 'ar.vc_entidade', 'cl.nome', 'cl.sobrenome', 'cl.instituicao', 'cl.tipo as tipo_cliente')
+                ->first();
+        } elseif ($type == 'consulta') {
+            return DB::table('agenda AS a')
+                ->join('agendamento_consultas AS ac', 'ac.agenda_id', '=', 'a.id')
+                ->leftJoin('cliente AS cl', 'cl.id', '=', 'a.cliente_id')
+                ->where('ac.id', $id)
+                ->select('a.*', 'ac.vc_area', 'cl.nome', 'cl.sobrenome', 'cl.instituicao', 'cl.tipo as tipo_cliente')
+                ->first();
+        }
+        return null;
+    }
+
+    public function select2Reuniao(Request $request)
+    {
+        $search = $request->get('search');
+
+        $data = DB::table('agenda AS a')
+            ->join('agendamento_reuniaos AS ar', 'ar.agenda_id', '=', 'a.id')
+            ->leftJoin('cliente AS cl', 'cl.id', '=', 'a.cliente_id')
+            ->select('a.id', 'ar.vc_entidade', 'ar.vc_motivo', 'a.data', 'a.hora', 'cl.nome', 'cl.sobrenome', 'cl.instituicao', 'cl.tipo')
+            ->where('ar.vc_entidade', 'like', '%' . $search . '%')
+            ->orWhere('cl.nome', 'like', '%' . $search . '%')
+            ->orWhere('cl.sobrenome', 'like', '%' . $search . '%')
+            ->orWhere('cl.instituicao', 'like', '%' . $search . '%')
+            ->get();
+
+        return response()->json(['items' => $data->toArray(), 'pagination' => false]);
+    }
+
+    public function select2Consulta(Request $request)
+    {
+        $search = $request->get('search');
+
+        $data = DB::table('agenda AS a')
+            ->join('agendamento_consultas AS ac', 'ac.agenda_id', '=', 'a.id')
+            ->leftJoin('cliente AS cl', 'cl.id', '=', 'a.cliente_id')
+            ->select('a.id', 'ac.vc_entidade', 'ac.vc_area', 'a.data', 'a.hora', 'cl.nome', 'cl.sobrenome', 'cl.instituicao', 'cl.tipo')
+            ->where('ac.vc_entidade', 'like', '%' . $search . '%')
+            ->orWhere('cl.nome', 'like', '%' . $search . '%')
+            ->orWhere('cl.sobrenome', 'like', '%' . $search . '%')
+            ->orWhere('cl.instituicao', 'like', '%' . $search . '%')
+            ->get();
+
+        return response()->json(['items' => $data->toArray(), 'pagination' => false]);
     }
 
     /**
@@ -381,21 +484,22 @@ class TarefaController extends Controller
      */
     public function destroy($id)
     {
-        
+
         $tarefa = Tarefa::find(decrypt($id));
         $tarefa->delete();
 
         TarefaMembro::where('tarefa_id', decrypt($id))->delete();
-        
+
         return response()->json([
-                    'success' => true,
-                    'message' => 'Tarefa eliminada.',
-                        ], 200);
+            'success' => true,
+            'message' => 'Tarefa eliminada.',
+        ], 200);
 
         //return redirect()->route('tasks.index')->with('success',"Task deleted successfully.");
     }
 
-    public function changeStatus(Request $request) {
+    public function changeStatus(Request $request)
+    {
 
         $statuscode = 400;
         $cliente = Cliente::findOrFail($request->id);
@@ -408,15 +512,14 @@ class TarefaController extends Controller
         $message = 'Client status ' . $status . ' successfully.';
 
         return response()->json([
-                    'success' => true,
-                    'message' => $message
-                        ], $statuscode);
+            'success' => true,
+            'message' => $message
+        ], $statuscode);
     }
 
     public function check_client_email_exits(Request $request)
     {
-        if ($request->id == "")
-        {
+        if ($request->id == "") {
             $count = Cliente::where('email', $request->email)->count();
             if ($count == 0) {
                 return 'true';
@@ -425,8 +528,8 @@ class TarefaController extends Controller
             }
         } else {
             $count = Cliente::where('email', '=', $request->email)
-                    ->where('id', '<>', $request->id)
-                    ->count();
+                ->where('id', '<>', $request->id)
+                ->count();
             if ($count == 0) {
                 return 'true';
             } else {
@@ -435,7 +538,8 @@ class TarefaController extends Controller
         }
     }
 
-    public function caseDetail($id) {
+    public function caseDetail($id)
+    {
 
         //$advocate_id = $this->getLoginUserId();
         $totalCourtCase = Processo::where('cliente_id', $id)->count();
@@ -454,40 +558,77 @@ class TarefaController extends Controller
         $client = Cliente::find($id);
         return view('admin.cliente.view.client_account', ['advo_client_id' => $id, 'name' => $name, 'client' => $client]);
     }
-    
-   public function getNotificacao()
-   {
-       $checkTask = LogActivity::CheckuserType();
-       
-       $tarefas = DB::table('tarefa_membro AS tm')
-                ->join('tarefa AS t', 'tm.tarefa_id', '=', 't.id')
-                ->leftJoin('processo AS p', 't.rel_id', '=', 'p.id')
-                ->select('t.inicio AS data_inicio', 't.task_subject AS assunto','t.rel_type AS relacionada_a' ,'p.no_interno')
-                ->where('t.project_status', 'pendente')
-                ->when($checkTask['type'] == "User", function ($query) use ($checkTask) {
-                    $query->where('tm.membro_id', $checkTask['id']);
-                    return $query;
-                })
-                ->get();
-                
-//        foreach($tarefas as $tarefa)
-//        {
-//            $data_actual = new DateTime('now');
-//            
-//            $inicio_tarefa = new DateTime($tarefa->data_inicio);
-//            
-//            $intervalo = $inicio_tarefa->diff($data_actual);
-//            
-//            if($intervalo->d >= 1 && $intervalo->d <= 5)
-//            {
-//                
-//                
-//                
-//            }
-//            
-//        }
-                
-        return response()->json($tarefas);
-   }
 
+    public function getNotificacao()
+    {
+        $checkTask = LogActivity::CheckuserType();
+
+        $tarefas = DB::table('tarefa_membro AS tm')
+            ->join('tarefa AS t', 'tm.tarefa_id', '=', 't.id')
+            ->leftJoin('processo AS p', 't.rel_id', '=', 'p.id')
+            ->select('t.inicio AS data_inicio', 't.task_subject AS assunto', 't.rel_type AS relacionada_a', 'p.no_interno')
+            ->where('t.project_status', 'pendente')
+            ->when($checkTask['type'] == "User", function ($query) use ($checkTask) {
+                $query->where('tm.membro_id', $checkTask['id']);
+                return $query;
+            })
+            ->get();
+
+        //        foreach($tarefas as $tarefa)
+        //        {
+        //            $data_actual = new DateTime('now');
+        //
+        //            $inicio_tarefa = new DateTime($tarefa->data_inicio);
+        //
+        //            $intervalo = $inicio_tarefa->diff($data_actual);
+        //
+        //            if($intervalo->d >= 1 && $intervalo->d <= 5)
+        //            {
+        //
+        //
+        //
+        //            }
+        //
+        //        }
+
+        return response()->json($tarefas);
+    }
+
+    public function relatorio()
+    {
+        $data['users'] = DB::table('users')
+            ->join('admin AS u', 'tm.membro_id', '=', 'u.id')
+            ->join('pessoasingular AS ps', 'u.pessoasingular_id', '=', 'ps.id')
+            ->where('user_type', '!=', 'Cliente')
+            ->get();
+        return view('admin.tarefa.relatorio', $data);
+    }
+
+    public function gerarRelatorio(Request $request)
+    {
+        $query = DB::table('tarefa AS t')
+            ->join('tarefa_membro AS tm', 'tm.tarefa_id', '=', 't.id')
+            ->join('admin AS u', 'tm.membro_id', '=', 'u.id')
+            ->join('pessoasingular AS ps', 'u.pessoasingular_id', '=', 'ps.id')
+            ->select('t.*', 'ps.nome', 'ps.sobrenome');
+
+        if ($request->data_inicio) {
+            $query->whereDate('t.inicio', '>=', $request->data_inicio);
+        }
+        if ($request->data_fim) {
+            $query->whereDate('t.inicio', '<=', $request->data_fim);
+        }
+        if ($request->status) {
+            $query->where('t.project_status', $request->status);
+        }
+        if ($request->prioridade) {
+            $query->where('t.prioridade', $request->prioridade);
+        }
+        $tarefas = $query->get();
+
+        $data = ['tarefas' => $tarefas, 'filtros' => $request->all()];
+
+        $pdf = \PDF::loadView('admin.tarefa.relatorio_pdf', $data);
+        return $pdf->stream('relatorio_tarefas_' . date('Y-m-d') . '.pdf');
+    }
 }

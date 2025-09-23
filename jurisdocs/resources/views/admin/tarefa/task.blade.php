@@ -3,13 +3,21 @@
 @section('content')
 
 <div class="">
-    @component('component.heading' , [
-    'page_title' => __('Tasks'),
-    'action' => route('tarefas.create') ,
-    'text' => __('Add Task'),
-    'permission' => auth()->user()->can('task_add')
-    ])
-    @endcomponent
+    <div class="page-title">
+        <div class="title_left">
+            <h3>{{__('Tasks')}}</h3>
+        </div>
+        <div class="title_right">
+            <div class="form-group pull-right top_search">
+                <a href="{{route('task.relatorio')}}" class="btn btn-info" style="margin-right: 10px;">
+                    <i class="fa fa-file-pdf-o"></i> Relatório
+                </a>
+                @if(auth()->user()->can('task_add'))
+                    <a href="{{route('tarefas.create')}}" class="btn btn-primary">{{__('Add Task')}}</a>
+                @endif
+            </div>
+        </div>
+    </div>
 
     <div class="clearfix"></div>
 

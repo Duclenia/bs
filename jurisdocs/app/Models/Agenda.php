@@ -23,7 +23,8 @@ class Agenda extends Model
         'start_url',
         'email',
         'vc_caminho_pdf',
-        'custo'
+        'custo',
+        'id_old_advogado'
     ];
 
     public function advogado()

@@ -2,7 +2,7 @@
     <div class="form-group">
         @if (!empty($client_list) && count($client_list) > 0)
             <label class="discount_text">Seleccionar cliente
-                <er class="rest">*</er>
+                <span class="text-danger">*</span>
             </label>
             <select class="form-control selct2-width-100" name="exists_client" id="exists_client"
                 onchange="getMobileno(this.value);">
@@ -36,7 +36,7 @@
         <div class="form-group">
             @if (!empty($advogado_list) && count($advogado_list) > 0)
                 <label class="discount_text">Seleccionar o Advogado
-                    <er class="rest">*</er>
+                    <span class="text-danger">*</span>
                 </label>
                 <select class="form-control selct2-width-100" name="advogado_id" id="select_advogado">
                     <option value="">Seleccionar Advogado</option>
@@ -99,4 +99,3 @@
         <textarea class="form-control" id="vc_nota" name="vc_nota" rows="3">{{ old('vc_nota') }}</textarea>
     </div>
 </div>
-
