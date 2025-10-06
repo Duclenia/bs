@@ -6,14 +6,15 @@ namespace App\Http\Controllers\Admin;
 use Illuminate\Http\Request;
 use App\Http\Requests\StoreAppointment;
 use App\Http\Controllers\Controller;
-use App\Models\{User, AgendamentoConsulta,Cliente, Agenda, AreaConsulta, Pais, Provincia, TipoConsulta, TipoDocumento, TipoPessoa};
+use App\Models\{User, AgendamentoConsulta, Cliente, Agenda, AreaConsulta, Pais, Provincia, TipoConsulta, TipoDocumento, TipoPessoa};
 use App\Helpers\LogActivity;
 use App\Services\ZoomService;
 use App\Traits\DatatablTrait;
 
-use Gate;
-use DB;
-
+use Illuminate\Support\Facades\Gate;
+use Barryvdh\DomPDF\PDF;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use function PHPSTORM_META\type;
 
 class AppointmentConsultaController extends Controller
@@ -22,15 +23,20 @@ class AppointmentConsultaController extends Controller
     use DatatablTrait;
     private $cliente;
     private $clienteAgenda;
+    private $factura;
+    private $pagamento;
 
-    public function __construct(Cliente $cliente, ClienteController $client)
+    public function __construct(Cliente $cliente, ClienteController $client, PagamentoController $pagamento, FacturaController $factura)
     {
         $this->cliente = $cliente;
         $this->clienteAgenda = $client;
+        $this->factura = $factura;
+        $this->pagamento = $pagamento;
     }
 
     public function index()
     {
+
         if (Gate::denies('appointment_list'))
             return back();
 
@@ -40,6 +46,7 @@ class AppointmentConsultaController extends Controller
 
     public function create()
     {
+
         if (Gate::denies('appointment_add'))
             return back();
 
@@ -69,55 +76,39 @@ class AppointmentConsultaController extends Controller
 
     public function store(Agenda $a, StoreAppointment $request)
     {
-        $documentPath = null;
 
-        // Upload do documento se fornecido
-        if ($request->hasFile('vc_doc')) {
-            $file = $request->file('vc_doc');
-            if ($file->getClientOriginalExtension() === 'pdf') {
-                $documentPath = $file->store('consultas/documentos', 'public');
+        try {
+            $documentPath = null;
+            if ($request->hasFile('vc_doc')) {
+                $file = $request->file('vc_doc');
+                if ($file->getClientOriginalExtension() === 'pdf') {
+                    $documentPath = $file->store('consultas/documentos', 'public');
+                }
             }
-        }
 
-        $agendaReuniao = new AgendamentoConsulta();
-        $agendaReuniao->vc_tipo = $request->vc_tipo;
-        $agendaReuniao->vc_area = $request->vc_area ? $request->vc_area : $request->vc_area_outro;
-        $agendaReuniao->vc_nota = addslashes($request->vc_nota);
-        $agendaReuniao->agenda_id = $a->id;
-        $agendaReuniao->it_termo = $request->it_termo;
-        $agendaReuniao->it_envDocs = $request->it_envDocs ? $request->it_envDocs : 0;
-        $agendaReuniao->vc_caminho_documento = $documentPath;
-        $agendaReuniao->save();
-
-        // Criar factura se houver custo
-        if ($agendaReuniao && $request->custo > 0) {
-            $facturaController = new FacturaController();
-            $facturaData = [
-                'client_id' => $a->cliente_id,
+            $agendaReuniao = AgendamentoConsulta::create([
+                'vc_tipo' => $request->vc_tipo,
+                'vc_area' => $request->vc_area ? $request->vc_area : $request->vc_area_outro,
+             
                 'agenda_id' => $a->id,
-                'inc_Date' => $request->date,
-                'due_Date' => date('Y-m-d', strtotime('+30 days')),
-                'subTotal' => $request->custo,
-                'total' => $request->custo,
-                'taxVal' => 0,
-                'tex_type' => 'none',
-                'tax' => 0,
-                'note' => 'Factura gerada automaticamente para consulta',
-                'invoice_id' => $facturaController->generateInvoice(),
-                'invoice_items' => [[
-                    'description' => 'Consulta - ' . $agendaReuniao->vc_area,
-                    'services' => 1,
-                    'rate' => $request->custo,
-                    'qty' => 1,
-                    'amount' => $request->custo
-                ]]
-            ];
+                'it_termo' => $request->it_termo,
+                'it_envDocs' => $request->it_envDocs ? $request->it_envDocs : 0,
+                'vc_caminho_documento' => $documentPath,
+            ]);
 
-            $facturaRequest = new Request($facturaData);
-            $facturaController->storeInvoice($facturaRequest);
+            if ($a->advogado_id) {
+                $this->criarTarefaConsulta($a, $agendaReuniao);
+            }
+
+            if ($agendaReuniao && $request->custo > 0) {
+                return $this->processarPagamento($request, $agendaReuniao);
+            }
+
+            return redirect()->route('consulta.index')->with('success', "Agendamento de consulta criado com sucesso.");
+        } catch (\Exception $e) {
+            DB::rollback();
+            return back()->withErrors(['error' => 'Erro ao criar agendamento: ' . $e->getMessage()]);
         }
-
-        return redirect()->route('consulta.index')->with('success', "Agendamento de consulta criado.");
     }
 
     public function show($id)
@@ -125,12 +116,27 @@ class AppointmentConsultaController extends Controller
         $user = auth()->user();
         if (!$user->can('appointment_view')) return back();
 
-        $data['appointment'] = Agenda::join('agendamento_consultas AS ac', 'ac.agenda_id', '=', 'agenda.id')
+        $data['appointment'] = Agenda::join('agendamento_consultas AS ar', 'ar.agenda_id', '=', 'agenda.id')
+            ->leftJoin('area_consultas', 'area_consultas.id', '=', 'ar.area_id')
             ->leftJoin('cliente AS cl', 'cl.id', '=', 'agenda.cliente_id')
             ->leftJoin('admin AS adm', 'adm.user_id', '=', 'agenda.advogado_id')
             ->leftJoin('pessoasingular AS ps', 'ps.id', '=', 'adm.pessoasingular_id')
+            ->leftJoin('factura as f', 'f.agenda_id', 'agenda.id')
+            ->leftJoin('payment_receiveds as pr', 'pr.factura_id', 'f.id')
             ->where('agenda.id', decrypt($id))
-            ->select('agenda.*', 'ac.*', 'cl.nome as cliente_nome', 'cl.sobrenome as cliente_sobrenome', 'cl.instituicao as cliente_instituicao', 'ps.nome as advogado_nome', 'ps.sobrenome as advogado_sobrenome', 'agenda.vc_caminho_pdf')
+            ->select(
+                'f.*',
+                'pr.*',
+                'agenda.*',
+                'ar.*',
+                'agenda.id as id_agenda',
+                'area_consultas.vc_area',
+                'cl.nome as cliente_nome',
+                'cl.sobrenome as cliente_sobrenome',
+                'cl.instituicao as cliente_instituicao',
+                'ps.nome as advogado_nome',
+                'ps.sobrenome as advogado_sobrenome'
+            )
             ->first();
 
         return view('admin.agendamento.consulta.appointment_show', $data);
@@ -145,17 +151,17 @@ class AppointmentConsultaController extends Controller
         $columns = array(
             0 => 'id',
             1 => 'name',
-            2 => 'date',
-            3 => 'time',
-            4 => 'mobile',
+            2 => 'advogado',
+            3 => 'vc_area',
+            4 => 'date_time',
             5 => 'is_active',
-            6 => 'vc_area',
+            6 => 'status_pagamento',
         );
 
         $totalData = DB::table('agenda AS a')
             ->leftJoin('cliente AS cl', 'cl.id', '=', 'a.cliente_id')
             ->Join('agendamento_consultas as ac', 'ac.agenda_id', '=', 'a.id')
-            ->select('ac.vc_area as vc_area', 'a.id AS id', 'a.activo AS status', 'a.telefone AS mobile', 'a.data AS date', 'a.nome AS name', 'a.nome AS appointment_name', 'cl.nome AS nome_cliente', 'cl.sobrenome AS sobrenome_cliente', 'cl.instituicao', 'cl.tipo AS tipo_cliente', 'a.cliente_id AS client_id', 'a.type As type')
+            ->select('a.id AS id', 'a.activo AS status', 'a.data AS date', 'a.nome AS name', 'a.nome AS appointment_name', 'cl.nome AS nome_cliente', 'cl.sobrenome AS sobrenome_cliente', 'cl.instituicao', 'cl.tipo AS tipo_cliente', 'a.cliente_id AS client_id', 'a.type As type')
             ->count();
         $totalRec = $totalData;
 
@@ -169,7 +175,12 @@ class AppointmentConsultaController extends Controller
         $terms = DB::table('agenda AS a')
             ->leftJoin('cliente AS cl', 'cl.id', '=', 'a.cliente_id')
             ->Join('agendamento_consultas as ac', 'ac.agenda_id', '=', 'a.id')
-            ->select('ac.vc_area as vc_area', 'a.id AS id', 'a.activo AS status', 'a.telefone AS mobile', 'a.data AS date', 'a.nome AS name', 'a.nome AS appointment_name', 'cl.nome AS nome_cliente', 'cl.sobrenome AS sobrenome_cliente', 'cl.instituicao', 'cl.tipo AS tipo_cliente', 'a.cliente_id AS client_id', 'a.type As type', 'a.hora AS time')
+            ->leftJoin('area_consultas', 'area_consultas.id', '=', 'ac.area_id')
+            ->join('admin AS adm', 'adm.user_id', '=', 'a.advogado_id')
+            ->join('pessoasingular AS ps', 'ps.id', '=', 'adm.pessoasingular_id')
+            ->leftJoin('factura as f', 'a.id', 'f.agenda_id')
+            ->leftJoin('payment_receiveds As p', 'p.factura_id', '=', 'f.id')
+            ->select('area_consultas.vc_area', 'f.id as factura_id', 'cl.tipo as tipo', 'cl.nome as nome_cliente', 'cl.instituicao', 'cl.sobrenome as apelido_cliente', 'p.status as status_pagamento', 'a.*', 'ps.nome as nome_advogado', 'ps.sobrenome as apelido_advogado')
             ->when($request->input('appoint_date_from'), function ($query, $iterm) {
                 $iterm = LogActivity::commonDateFromat($iterm);
                 return $query->whereDate('a.data', '>=', date('Y-m-d', strtotime($iterm)));
@@ -184,7 +195,7 @@ class AppointmentConsultaController extends Controller
                     ->orWhere('cl.nome', 'LIKE', "%{$search}%")
                     ->orWhere('cl.sobrenome', 'LIKE', "%{$search}%")
                     ->orWhere('cl.instituicao', 'LIKE', "%{$search}%")
-                    ->orWhere('ac.vc_area', 'LIKE', "%{$search}%")
+                    //->orWhere('acs.area_consulta', 'LIKE', "%{$search}%")
                     ->orWhere('a.activo', 'LIKE', "%{$search}%");
             })
             ->offset($start)
@@ -195,7 +206,6 @@ class AppointmentConsultaController extends Controller
         $totalFiltered = DB::table('agenda AS a')
             ->leftJoin('cliente AS cl', 'cl.id', '=', 'a.cliente_id')
             ->Join('agendamento_consultas as ac', 'ac.agenda_id', '=', 'a.id')
-            ->select('ac.vc_area as vc_area', 'a.id AS id', 'a.activo AS status', 'a.telefone AS mobile', 'a.data AS date', 'a.nome AS name', 'a.nome AS appointment_name', 'cl.nome AS nome_cliente', 'cl.sobrenome AS sobrenome_cliente', 'cl.instituicao', 'cl.tipo AS tipo_cliente', 'a.cliente_id AS client_id', 'a.type As type', 'a.hora AS time')
             ->when($request->input('appoint_date_from'), function ($query, $iterm) {
                 $iterm = LogActivity::commonDateFromat($iterm);
                 return $query->whereDate('a.data', '>=', date('Y-m-d', strtotime($iterm)));
@@ -210,7 +220,7 @@ class AppointmentConsultaController extends Controller
                     ->orWhere('cl.nome', 'LIKE', "%{$search}%")
                     ->orWhere('cl.sobrenome', 'LIKE', "%{$search}%")
                     ->orWhere('cl.instituicao', 'LIKE', "%{$search}%")
-                    ->orWhere('ac.vc_area', 'LIKE', "%{$search}%")
+                    // ->orWhere('acs.area_consulta', 'LIKE', "%{$search}%")
                     ->orWhere('a.activo', 'LIKE', "%{$search}%");
             })
             ->offset($start)
@@ -223,13 +233,8 @@ class AppointmentConsultaController extends Controller
 
             foreach ($terms as $term) {
 
-                /**
-                 * For HTMl action option like edit and delete
-                 */
                 $edit = route('agenda.edit', $term->id);
                 $token = csrf_field();
-
-                // $action_delete = '"'.route('sale-Admin.destroy', $cat->id).'"';
                 $action_delete = route('agenda.destroy', $term->id);
 
                 $delete = "<form action='{$action_delete}' method='post' onsubmit ='return  confirmDelete()'>
@@ -239,54 +244,50 @@ class AppointmentConsultaController extends Controller
     border: none;'>DELETE</button>
                           </form>";
 
-                /**
-                 * -/End
-                 */
                 $con = '<select name="status" class="appointment-select2" id="status" onchange="change_status(' . "'" . $term->id . "'" . ',' . 'getval(this)' . ',' . "'" . 'agenda' . "'" . ')">';
 
                 //for open status
                 $con .= "<option value='OPEN'";
-                if ($term->status == 'OPEN') {
+                if ($term->activo == 'OPEN') {
                     $con .= "selected";
                 }
                 $con .= ">Aberto</option>";
 
-                $con .= "<option value='PENDING'";
-                if ($term->status == 'PENDING') {
-                    $con .= "selected";
-                }
-                $con .= ">Pendente</option>";
+                //for CANCEL BY CLIENT status
 
                 $con .= "<option value='CANCEL BY CLIENT'";
-                if ($term->status == 'CANCEL BY CLIENT') {
+                if ($term->activo == 'CANCEL BY CLIENT') {
                     $con .= "selected";
                 }
                 $con .= ">Remarcado pelo cliente</option>";
 
 
-
                 //for CANCEL BY ADVOCATE status
                 $con .= "<option value='CANCEL BY ADVOCA'";
-                if ($term->status == 'CANCEL BY ADVOCA') {
+                if ($term->activo == 'CANCEL BY ADVOCA') {
                     $con .= "selected";
                 }
                 $con .= ">Remarcado pelo advogado(a)</option>";
 
                 $con .= "<option value='SERVED'";
-                if ($term->status == 'SERVED') {
+                if ($term->activo == 'SERVED') {
                     $con .= "selected";
                 }
                 $con .= ">Cliente Atendido(a)</option>";
 
                 $con .= "<option value='TO FORWARD'";
-                if ($term->status == 'TO FORWARD') {
+
+                if ($term->activo == 'TO FORWARD') {
                     $con .= "selected";
                 }
                 $con .= ">Encaminhar para outro advogado</option>";
 
-
+                $con .= "<option value='PENDING'";
+                if ($term->activo == 'PENDING') {
+                    $con .= "selected";
+                }
+                $con .= ">Pendente</option>";
                 $con .= "</select>";
-
 
                 if ($isEdit == "1") {
                     $nestedData['is_active'] = $con;
@@ -294,35 +295,40 @@ class AppointmentConsultaController extends Controller
                     $nestedData['is_active'] = "";
                 }
 
-                /*  if (empty($request->input('search.value'))) {
-                    $final = $totalRec - $start;
-                    $nestedData['id'] = $final;
-                    $totalRec--;
-                } else {
-                    $start++;
-                    $nestedData['id'] = $start;
-                } */
                 $nestedData['id'] = $term->id;
-                $nestedData['date'] = date(LogActivity::commonDateFromatType(), strtotime($term->date));
-                $nestedData['time'] = date('g:i a', strtotime($term->time));
-
-
-                $nestedData['mobile'] = htmlspecialchars($term->mobile);
+                $nestedData['date_time'] = date(LogActivity::commonDateFromatType(), strtotime($term->data)) . ' ' . date('H:i', strtotime($term->hora));
+                $nestedData['advogado'] = htmlspecialchars($term->nome_advogado . ' ' . $term->apelido_advogado);
                 $nestedData['vc_area'] = htmlspecialchars($term->vc_area);
-                $clientName = ($term->tipo_cliente == 2) ? $term->nome_cliente . ' ' . $term->sobrenome_cliente : $term->instituicao;
+                $clientName = ($term->tipo == 2) ? $term->nome_cliente . ' ' . $term->apelido_cliente : $term->instituicao;
                 $nestedData['name'] = htmlspecialchars($clientName);
+                $nestedData['status_pagamento'] = $term->status_pagamento;
+
+                $paymentApproved = $term->status_pagamento === 'aprovado';
 
                 if ($isEdit == "1") {
-                    $nestedData['action'] = $this->action([
+                    $actions = [
                         'view' => route('consulta.show', encrypt($term->id)),
                         'edit' => route('consulta.edit', encrypt($term->id)),
                         'edit_permission' => $isEdit,
-                      'documento' => route('agenda.facturas', encrypt($term->id))
-                    ]);
+                    ];
+
+                    if ($paymentApproved && $term->factura_id) {
+
+                        $actions['view_factura'] = url('admin/create-Invoice-view-detail/' . encrypt($term->factura_id) . '/view');
+                        $actions['download_factura'] = url('admin/create-Invoice-view-detail/' . encrypt($term->factura_id) . '/print');
+                    } else if ($term->factura_id) {
+
+                        $actions['payment_histroy_modal'] = collect([
+                            'id' => $term->factura_id,
+                            'action' => url('admin/show_payment_history/' . encrypt($term->factura_id)),
+                            'target' => '#clientPaymenthistroymodal'
+                        ]);
+                    }
+
+                    $nestedData['action'] = $this->action($actions);
                 } else {
                     $nestedData['action'] = $this->action([
                         'view' => route('consulta.show', encrypt($term->id)),
-                         'documento' => route('agenda.facturas', encrypt($term->id))
                     ]);
                 }
 
@@ -340,12 +346,6 @@ class AppointmentConsultaController extends Controller
         echo json_encode($json_data);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
     public function edit($id)
     {
         $user = auth()->user();
@@ -361,18 +361,10 @@ class AppointmentConsultaController extends Controller
         return view('admin.agendamento.consulta.appointment_edit', $data);
     }
 
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param \App\Http\Requests\StoreAppointment $request
-     * @param int $id
-     * @return \Illuminate\Http\Response
-     */
     public function update(StoreAppointment $request, $id)
     {
 
         $agenda = Agenda::findOrFail($id);
-
         Agenda::where('id', $id)->update([
             'nome' => $request->vc_entidade,
             'telefone' => $request->mobile,
@@ -400,7 +392,6 @@ class AppointmentConsultaController extends Controller
         }
         $documentPath = null;
 
-        // Upload do novo documento se fornecido
         if ($request->hasFile('vc_doc')) {
             $file = $request->file('vc_doc');
             if ($file->getClientOriginalExtension() === 'pdf') {
@@ -422,7 +413,6 @@ class AppointmentConsultaController extends Controller
 
         AgendamentoConsulta::where('agenda_id', $id)->update($updateData);
 
-
         return redirect()->route('consulta.index')->with('success', "Agendamento de consulta atualizado.");
     }
 
@@ -438,5 +428,182 @@ class AppointmentConsultaController extends Controller
             ->get();
 
         return response()->json($advogados);
+    }
+
+    public function processarPagamento(Request $request, AgendamentoConsulta $a_consulta)
+    {
+
+        $facturaData = [
+            'client_id' => $a_consulta->agenda->cliente_id,
+            'agenda_id' => $a_consulta->agenda_id,
+            'inc_Date' => date('Y-m-d'),
+            'due_Date' => date('Y-m-d', strtotime('+30 days')),
+            'subTotal' => $request->custo,
+            'total' => $request->custo,
+            'taxVal' => 0,
+            'tex_type' => 'none',
+            'tax' => 0,
+            'note' => 'Factura gerada automaticamente para consulta',
+            'invoice_id' => $this->factura->generateInvoice(),
+            'invoice_items' => [[
+                'description' => 'Consulta - ' . $a_consulta->vc_area,
+                'services' => 1,
+                'rate' => $request->custo,
+                'qty' => 1,
+                'amount' => $request->custo
+            ]]
+        ];
+        $facturaRequest = new Request($facturaData);
+        $factura = $this->factura->storeFactura($facturaRequest);
+
+        if ($factura && $request->comprovativo) {
+            return $this->pagamento->registarPagamento($request, $factura->cliente_id, $factura->id);
+        }
+    }
+
+    private function criarTarefaConsulta($agenda, $agendaConsulta)
+    {
+
+        $tarefa = new \App\Models\Tarefa();
+        $tarefa->rel_type = 'consulta';
+        $tarefa->rel_id = $agenda->id;
+        $tarefa->task_subject = 'Consulta: ' . $agendaConsulta->vc_area;
+        $tarefa->project_status = 'pendente';
+        $tarefa->prioridade = 'Média';
+        $tarefa->inicio = $agenda->data;
+        $tarefa->hora_inicio = $agenda->hora;
+        $tarefa->hora_termino = date('H:i:s', strtotime($agenda->hora . ' +1 hour'));
+        $tarefa->descricao = 'Tarefa criada automaticamente para consulta: ' . $agendaConsulta->vc_area;
+        $tarefa->save();
+
+        $admin = DB::table('admin')->where('user_id', $agenda->advogado_id)->first();
+
+        if ($admin && $admin->user_id) {
+            $tarefaMembro = new \App\Models\TarefaMembro();
+            $tarefaMembro->tarefa_id = $tarefa->id;
+            $tarefaMembro->membro_id = $admin->id;
+            $tarefaMembro->save();
+        }
+    }
+    public function relatorio()
+    {
+        $data['advogados'] = DB::table('admin AS a')
+            ->join('pessoasingular AS p', 'a.pessoasingular_id', '=', 'p.id')
+            ->select('a.id', 'p.nome', 'p.sobrenome')
+            ->get();
+
+        return view('admin.agendamento.consulta.relatorio', $data);
+    }
+
+    public function gerarRelatorio(Request $request)
+    {
+        if (Auth::user()->user_type == 'ADV') {
+            $query = DB::table('agenda AS a')
+                ->join('agendamento_consultas AS ar', 'ar.agenda_id', '=', 'a.id')
+                ->leftJoin('cliente AS cl', 'cl.id', '=', 'a.cliente_id')
+                ->leftJoin('area_consultas as acs', 'acs.id', '=', 'ar.area_id')
+                ->leftJoin('admin AS adm', 'adm.user_id', '=', 'a.advogado_id')
+                ->leftJoin('pessoasingular AS ps', 'ps.id', '=', 'adm.pessoasingular_id')
+                ->where('a.advogado_id', Auth::user()->id)
+                ->select('a.*', 'acs.vc_area', 'ar.vc_tipo', 'cl.nome as cliente_nome', 'cl.sobrenome as cliente_sobrenome', 'cl.instituicao', 'ps.nome as advogado_nome', 'ps.sobrenome as advogado_sobrenome');
+        } else {
+            $query = DB::table('agenda AS a')
+                ->join('agendamento_consultas AS ar', 'ar.agenda_id', '=', 'a.id')
+                ->leftJoin('cliente AS cl', 'cl.id', '=', 'a.cliente_id')
+                ->leftJoin('area_consultas as acs', 'acs.id', '=', 'ar.area_id')
+                ->leftJoin('admin AS adm', 'adm.user_id', '=', 'a.advogado_id')
+                ->leftJoin('pessoasingular AS ps', 'ps.id', '=', 'adm.pessoasingular_id')
+                ->select('a.*', 'acs.vc_area', 'ar.vc_tipo', 'cl.nome as cliente_nome', 'cl.sobrenome as cliente_sobrenome', 'cl.instituicao', 'ps.nome as advogado_nome', 'ps.sobrenome as advogado_sobrenome');
+        }
+        if ($request->data_inicio) {
+            $query->whereDate('a.data', '>=', $request->data_inicio);
+        }
+        if ($request->data_fim) {
+            $query->whereDate('a.data', '<=', $request->data_fim);
+        }
+        if ($request->status) {
+            $query->where('a.activo', $request->status);
+        }
+        if ($request->advogado_id) {
+            $query->where('a.advogado_id', $request->advogado_id);
+        }
+
+        $reunioes = $query->get();
+        $data = ['reunioes' => $reunioes, 'filtros' => $request->all()];
+
+        $pdf = \PDF::loadView('admin.agendamento.consulta.relatorio_pdf', $data);
+        return $pdf->stream('relatorio_consultas_' . date('Y-m-d') . '.pdf');
+    }
+    public function getAgendaDetails($id)
+    {
+        $agenda = Agenda::leftJoin('admin AS adm', 'adm.user_id', '=', 'agenda.advogado_id')
+            ->leftJoin('pessoasingular AS ps', 'ps.id', '=', 'adm.pessoasingular_id')
+            ->where('agenda.id', $id)
+            ->select('agenda.*', 'ps.nome as advogado_nome', 'ps.sobrenome as advogado_sobrenome')
+            ->first();
+
+        if ($agenda) {
+            return response()->json([
+                'advogado_id' => $agenda->advogado_id,
+                'advogado_nome' => $agenda->advogado_nome . ' ' . $agenda->advogado_sobrenome,
+                'data' => $agenda->data,
+                'hora' => $agenda->hora
+            ]);
+        }
+        return response()->json(['error' => 'Agenda não encontrada'], 404);
+    }
+
+    public function reagendar(Request $request)
+    {
+
+        $agenda = Agenda::find($request->agendamento_id);
+        if (!$agenda) {
+            return response()->json(['success' => false, 'message' => 'Agenda não encontrada'], 404);
+        }
+        $agenda->data = $request->nova_data;
+        $agenda->hora = $request->novo_horario;
+        $agenda->activo = $request->status;
+        $agenda->save();
+
+        return response()->json(['success' => true, 'message' => 'Agenda reagendada com sucesso']);
+    }
+
+    public function addNota(Request $request, $id)
+    {
+        DB::table('nota_agendas')->insert([
+            'agenda_id' => $id,
+            'nota' => $request->nota,
+            'user_id' => auth()->id(),
+            'created_at' => now(),
+            'updated_at' => now()
+        ]);
+
+        return response()->json(['success' => true]);
+    }
+
+    public function getNotas($id)
+    {
+        $notas = DB::table('nota_agendas')
+            ->join('users', 'nota_agendas.user_id', '=', 'users.id')
+            ->where('agenda_id', $id)
+            ->select('nota_agendas.*', 'users.name as user_name')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return response()->json($notas);
+    }
+
+    public function getTarefasConsulta($id)
+    {
+        $tarefas = DB::table('tarefa AS t')
+            ->join('tarefa_membro AS tm', 't.id', '=', 'tm.tarefa_id')
+            ->join('admin AS a', 'tm.membro_id', '=', 'a.id')
+            ->join('pessoasingular as p', 'a.pessoasingular_id', 'p.id')
+            ->where('t.rel_type', 'consulta')
+            ->where('t.rel_id', $id)
+            ->select('t.*', 'p.nome as membro_nome', 'p.sobrenome as membro_sobre')
+        ->get();
+
+        return response()->json($tarefas);
     }
 }

@@ -61,7 +61,7 @@ class PagamentoController extends Controller
 
     public function registarPagamento(Request $request, $cliente_id, $factura_id)
     {
-
+        $custo = preg_replace('/\x{00A0}|\s/u', '', $request->custo);
         $pdf = null;
         if ($request->hasFile('comprovativo')) {
             $pdf = $this->uploadComprovativo($request);
@@ -70,7 +70,7 @@ class PagamentoController extends Controller
         $paymentReceived = PaymentReceived::create([
             'cliente_id' => $cliente_id,
             'factura_id' => $factura_id,
-            'amount' => $request->custo,
+            'amount' => intval($custo),
             'receiving_date' => date('Y-m-d H:i:s'),
             'payment_type' => ucfirst($request->forma_pagamento),
             'reference_number' => $request->referencia_pagamento,

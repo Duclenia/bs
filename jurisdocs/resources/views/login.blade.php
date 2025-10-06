@@ -79,7 +79,7 @@ echo json_encode([
                                 <button type="submit" class="btn btn-primary">
                                     {{ __('Login') }}
                                 </button>
-                                
+
                                 <a class="reset_pass"  href="{{ route('password.request') }}">Esqueceu-se da palavra-passe?</a>
 
                             </div>
@@ -93,7 +93,7 @@ echo json_encode([
 
                                 <div>
 
-                                    <p>©2021 JurisDocs - Gest&atilde;o de Escrit&oacute;rio de Advogados. Desenvolvido por Mwango Click</p>
+                                    <p>©2025 JurisDocs - Gest&atilde;o de Escrit&oacute;rio de Advogados. Desenvolvido por Mwango Click</p>
                                 </div>
                             </div>
                         </form>

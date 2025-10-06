@@ -1,0 +1,183 @@
+"use strict";
+
+var token = $('#token-value').val();
+var date_format_datepiker = $('#date_format_datepiker').val();
+var common_change_state = $('#common_change_state').val();
+
+var token = $('#token-value').val();
+var t;
+var DatatableRemoteAjaxDemo = function () {
+
+    var lsitDataInTable = function () {
+
+        $.ajaxSetup({
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+            }
+        });
+        t = $('#Appointmentdatatable').DataTable({
+            "processing": true,
+            "serverSide": true,
+            "stateSave": true,
+            "lengthMenu": [10, 25, 50],
+            "responsive": true,
+            "oLanguage": { sProcessing: "<div class='loader-container'><div id='loader'></div></div>" },
+            "width": 200,
+            // "iDisplayLength": 2,
+            "ajax": {
+                "url": $('#Appointmentdatatable').attr('data-url'),
+                "dataType": "json",
+                "type": "POST",
+                "data": {
+                    _token: token,
+                    appoint_date_from: $('#date_from').val(),
+                    appoint_date_to: $('#date_to').val(),
+                }
+            },
+            "order": [
+                [0, "desc"]
+            ],
+            "columns": [
+                { "data": "id" },
+                { "data": "tipo" },
+                { "data": "cliente" },
+                { "data": "data_hora" },
+                { "data": "detalhes" },
+                { "data": "status" },
+                { "data": "action" }
+            ],
+            drawCallback: function () {
+                $('.appointment-select2').select2();
+            }
+        });
+
+    }
+
+    //== Public Functions
+    return {
+        // public functions
+        init: function () {
+            lsitDataInTable();
+
+            $("#btn_clear").click(function () {
+                $('#date_from').val('');
+                $('#date_to').val('');
+                var d = $('#Appointmentdatatable').DataTable();
+                d.destroy();
+                DatatableRemoteAjaxDemo.init();
+
+            });
+
+            $("#search").click(function () {
+                t.destroy();
+                DatatableRemoteAjaxDemo.init();
+            });
+
+            $("#clear").click(function () {
+                $('#date_from').val('');
+                $('#date_to').val('');
+                t.destroy();
+                DatatableRemoteAjaxDemo.init()
+                $("#search").attr("disabled", "disabled");
+            });
+
+
+            $('#date_from,#date_to').on('change', function () {
+                if ($('#date_from').val() == "" && $('#date_to').val() == "") {
+                    $("#search").attr("disabled", "disabled");
+                } else {
+                    $('#search').removeAttr('disabled');
+                }
+            });
+            $(".dateFrom").datepicker({
+                format: date_format_datepiker,
+                language: 'pt',
+                autoclose: true,
+                todayHighlight: true,
+            }).on('changeDate', function (selected) {
+                var startDate = new Date(selected.date.valueOf());
+                $('.dateTo').datepicker('setStartDate', startDate);
+            }).on('clearDate', function (selected) {
+                $('.dateTo').datepicker('setStartDate', null);
+            });
+
+            $(".dateTo").datepicker({
+                format: date_format_datepiker,
+                language: 'pt',
+                autoclose: true,
+                todayHighlight: true,
+            }).on('changeDate', function (selected) {
+                var endDate = new Date(selected.date.valueOf());
+                $('.dateFrom').datepicker('setEndDate', endDate);
+            }).on('clearDate', function (selected) {
+                $('.dateFrom').datepicker('setEndDate', null);
+            });
+
+
+        }
+    };
+}();
+jQuery(document).ready(function () {
+    DatatableRemoteAjaxDemo.init()
+});
+
+function confirmDelete() {
+    var x = confirm("Are you sure you want to delete this appointment.?");
+    if (x)
+        return true;
+    else
+        return false;
+}
+
+function getval(sel) {
+    return sel.value;
+}
+
+function ajaxindicatorstart(text) {
+    if (jQuery('body').find('#resultLoading').attr('id') != 'resultLoading') {
+        jQuery('body').append('<div id="resultLoading" style="display:none"><div><img src=""><div>' + text + '</div></div><div class="bg"></div></div>');
+    }
+    jQuery('#resultLoading').css({
+        'width': '100%',
+        'height': '100%',
+        'position': 'fixed',
+        'z-index': '10000000',
+        'top': '0',
+        'left': '0',
+        'right': '0',
+        'bottom': '0',
+        'margin': 'auto'
+    });
+
+    jQuery('#resultLoading .bg').css({
+        'background': '#000000',
+        'opacity': '0.7',
+        'width': '100%',
+        'height': '100%',
+        'position': 'absolute',
+        'top': '0'
+    });
+
+    jQuery('#resultLoading>div:first').css({
+        'width': '250px',
+        'height': '75px',
+        'text-align': 'center',
+        'position': 'fixed',
+        'top': '0',
+        'left': '0',
+        'right': '0',
+        'bottom': '0',
+        'margin': 'auto',
+        'font-size': '16px',
+        'z-index': '10',
+        'color': '#ffffff'
+
+    });
+
+    jQuery('#resultLoading .bg').height('100%');
+    jQuery('#resultLoading').fadeIn(300);
+    jQuery('body').css('cursor', 'wait');
+}
+
+
+

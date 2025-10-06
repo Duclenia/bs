@@ -60,13 +60,14 @@
                             data-url="{{ route('cliente.appointmentReuniao.list') }}">
                             <thead>
                                 <tr>
-                                    <th width="5%">No</th>
-                                    <th width="20%">Entidade</th>
-                                    <th width="10%">Telefone</th>
-                                    <th>Data</th>
-                                    <th>Hora</th>
-                                    <th data-orderable="false">Estado</th>
-                                    <th data-orderable="false" width='10%'>Ac&ccedil;&atilde;o</th>
+                                    <th>No</th>
+                                    <th width="20%">Cliente</th>
+                                    <th width="20%">Advogado</th>
+                                    <th width="20%">Data da reunião</th>
+                                    <th width="20%">Estado (Agendamento) </th>
+                                    <th width="20%">Estado (Pagamento)</th>
+                                    <th data-orderable="false">{{ __('Action') }}</th>
+
                                 </tr>
                             </thead>
                         </table>
@@ -116,7 +117,7 @@
     <script src="{{ asset('assets/admin/jquery-confirm-master/js/jquery-confirm.js') }}"></script>
     <script src="{{ asset('assets/js/appointment/appointmentReuniao-datatable.js') }}"></script>
     <script>
-         window.routes = {
+        window.routes = {
             getAdvogados: '{{ route('consulta.getAdvogados') }}',
             blockedDates: '{{ route('horario_advogado.blockedDates', '') }}',
             availableTimes: '{{ route('horario_advogado.availableTimesByAdvogado', ['advogado_id' => '__ADVOGADO__', 'date' => '__DATA__']) }}',

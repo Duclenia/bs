@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -40,6 +42,10 @@ Auth::routes(['verify' => true]);
 Route::get('/home', 'HomeController@index')->name('home')->middleware('locale'); //->middleware('verified');
 Route::post('/mark-as-read', 'HomeController@markNotification')->name('markNotification');
 Route::get('/notificacoes', 'HomeController@notificacoes');
+Route::get('/notificacoes/listar', 'HomeController@listarNotificacoes')->name('notificacoes.geral');
+Route::get('/notificacoes/agendamentos', 'HomeController@notificacoesAgendamentos')->name('notificacoes.agendamentos');
+
+
 
 Route::get('f/country', 'Admin\SerchController@getCountry')->name('get.country');
 Route::get('f/state', 'Admin\SerchController@getState')->name('get.state');
@@ -97,9 +103,15 @@ Route::group(['prefix' => 'cliente', 'as' => 'cliente.'], function () {
         Route::resource('agenda', 'AppointmentController');
 
         Route::post('appointment/reuniao/data-list', 'AppointmentReuniaoController@appointmentList')->name('appointmentReuniao.list');
+        Route::post('reuniao/{id}/add-nota', 'AppointmentReuniaoController@addNota')->name('reuniao.addNota');
+        Route::get('reuniao/{id}/get-notas', 'AppointmentReuniaoController@getNotas')->name('reuniao.getNotas');
+        Route::get('reuniao/{id}/get-tarefas', 'AppointmentReuniaoController@getTarefasReuniao')->name('reuniao.getTarefas');
+
         Route::resource('consulta', 'AppointmentConsultaController');
         Route::post('appointment/consulta/data-list', 'AppointmentConsultaController@appointmentList')->name('appointmentConsulta.list');
-        Route::post('appointment/consulta/data-list', 'AppointmentConsultaController@appointmentList')->name('appointmentConsulta.list');
+        Route::post('consulta/{id}/add-nota', 'AppointmentConsultaController@addNota')->name('consulta.addNota');
+        Route::get('consulta/{id}/get-notas', 'AppointmentConsultaController@getNotas')->name('consulta.getNotas');
+        Route::get('consulta/{id}/get-tarefas', 'AppointmentConsultaController@getTarefasConsulta')->name('consulta.getTarefas');
 
         Route::post('getMobileno', 'AppointmentController@getMobileno')->name('getMobileno');
     });
@@ -135,6 +147,7 @@ Route::group(['prefix' => 'admin', 'namespace' => 'Admin', 'middleware' => ['aut
     Route::resource('tarefas', 'TarefaController');
     Route::post('tasks/data-list', 'TarefaController@TaskList')->name('task.list');
     Route::post('tasks/data-status', 'TarefaController@changeStatus')->name('task.status');
+    Route::post('tasks/update-status', 'TarefaController@updateStatus')->name('task.updateStatus');
     Route::get('tasks/notifications', 'TarefaController@getNotificacao')->name('task.notification');
     Route::get('task/relatorio', 'TarefaController@relatorio')->name('task.relatorio');
     Route::post('task/gerar-relatorio', 'TarefaController@gerarRelatorio')->name('tarefas.gerarRelatorio');
@@ -187,11 +200,25 @@ Route::group(['prefix' => 'admin', 'namespace' => 'Admin', 'middleware' => ['aut
     Route::get('reuniao/{id}/get-tarefas', 'AppointmentReuniaoController@getTarefasReuniao')->name('reuniao.getTarefas');
     Route::get('reuniaos/relatorio', 'AppointmentReuniaoController@relatorio')->name('reuniao.relatorio');
     Route::post('reuniao/gerar-relatorio', 'AppointmentReuniaoController@gerarRelatorio')->name('reuniao.gerarRelatorio');
+    Route::get('agenda/{id}/details', 'AppointmentReuniaoController@getAgendaDetails')->name('reuniao.agenda');
+    Route::post('agenda/reagendar', 'AppointmentReuniaoController@reagendar');
     //------------------Agenda consulta----------------------------//
     Route::resource('consulta', 'AppointmentConsultaController');
     Route::get('consulta/{id}/show', 'AppointmentConsultaController@show')->name('consulta.show');
     Route::post('appointment/consulta/data-list', 'AppointmentConsultaController@appointmentList')->name('appointmentConsulta.list');
     Route::post('getMobileno/consulta', 'AppointmentConsultaController@getMobileno')->name('getMobileno');
+    Route::post('consulta/{id}/add-nota', 'AppointmentConsultaController@addNota')->name('consulta.addNota');
+    Route::get('consulta/{id}/get-notas', 'AppointmentConsultaController@getNotas')->name('consulta.getNotas');
+    Route::get('consulta/{id}/get-tarefas', 'AppointmentConsultaController@getTarefasConsulta')->name('consulta.getTarefas');
+    Route::get('consultas/relatorio', 'AppointmentConsultaController@relatorio')->name('consulta.relatorio');
+    Route::post('consulta/gerar-relatorio', 'AppointmentConsultaController@gerarRelatorio')->name('consulta.gerarRelatorio');
+    Route::get('agenda/{id}/details', 'AppointmentConsultaController@getAgendaDetails')->name('consulta.agenda');
+    Route::post('agenda/reagendar', 'AppointmentConsultaController@reagendar');
+
+    //------------------Agendamentos do Advogado----------------------------//
+    Route::get('meus-agendamentos', 'AppointmentAdvogadoController@index')->name('advogado.appointments');
+    Route::post('meus-agendamentos/data-list', 'AppointmentAdvogadoController@appointmentList')->name('advogado.appointmentList');
+    Route::get('meus-agendamentos/{id}/show', 'AppointmentAdvogadoController@show')->name('advogado.show');
 
     //----------------------setting case type------------------//
     Route::resource('case-type', 'TipoProcessoController');

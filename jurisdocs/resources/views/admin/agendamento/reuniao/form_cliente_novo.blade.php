@@ -5,7 +5,7 @@
                 <label class="discount_text">Seleccionar o Advogado
                     <span class="text-danger">*</span>
                 </label>
-                <select class="form-control selct2-width-100" name="advogado_id" id="select_advogado_exist">
+                <select class="form-control selct2-width-100" name="advogado_id" id="new_select_advogado">
                     <option value="">Seleccionar Advogado</option>
                     @foreach ($advogado_list as $list)
                         <option value="{{ $list->id }}">
@@ -22,23 +22,23 @@
 <div class="row">
     <div class="col-md-12 form-group">
         <label for="vc_motivo">Motivo da reunião <span class="text-danger">*</span></label>
-        <textarea class="form-control" id="vc_motivo" name="vc_motivo" rows="3" required>{{ old('vc_motivo') }}</textarea>
+        <textarea class="form-control" id="new_vc_motivo" name="vc_motivo" rows="3" required>{{ old('vc_motivo') }}</textarea>
     </div>
 </div>
 
 <div class="row">
     <div class="col-md-4 form-group">
         <label for="data2">{{ __('Data Preferencial') }} <span class="text-danger">*</span></label>
-        <input type="date" class="form-control" id="data2" name="date" value="{{ old('date') }}" required>
+        <input type="date" class="form-control" id="new_data" name="date" value="{{ old('date') }}" required>
     </div>
 
     <div class="col-md-4 form-group">
         <label for="hora2">{{ __('Horario Preferencial') }} <span class="text-danger">*</span></label>
-        <select class="form-control" name="time" id="hora2" required></select>
+        <select class="form-control" name="time" id="new_hora" required></select>
     </div>
     <div class="col-md-4 form-group">
         <label for="vc_plataforma">Plataforma preferida <span class="text-danger">*</span></label>
-        <select class="form-control" id="vc_plataforma" name="vc_plataforma" required>
+        <select class="form-control" id="new_vc_plataforma" name="vc_plataforma" required>
             <option value="">-- Selecionar --</option>
 
             <option value="zoom" {{ old('vc_plataforma') == 'Zoom' ? 'selected' : '' }}>Zoom</option>
@@ -53,11 +53,11 @@
 </div>
 
 
-
 <div class="row">
     <div class="col-md-12 form-group">
         <label for="vc_nota">Nota adicional (opcional)</label>
-        <textarea class="form-control" id="vc_nota" name="vc_nota" rows="3">{{ old('vc_nota') }}</textarea>
+        <textarea class="form-control" id="new_vc_nota" name="vc_nota" rows="3">{{ old('vc_nota') }}</textarea>
     </div>
 </div>
-<br>
+
+

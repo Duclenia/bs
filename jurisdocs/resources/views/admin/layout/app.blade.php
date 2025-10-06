@@ -58,24 +58,18 @@
                     <div class="navbar nav_title app-border">
                         <a href="{{ route('home') }}" class="site_title">
 
-                            <span>{{ $image_logo->nome_escritorio ?? '' }}</span></a>
+                        </a>
                     </div>
 
                     <div class="clearfix"></div>
 
                     <!-- menu profile quick info -->
                     <div class="profile clearfix">
-                        <div class="profile_pic">
-
-                            <img src="{{ asset('upload/user-icon-placeholder.png') }}" class="img-circle profile_img">
-
-                        </div>
-                        <div class="profile_info">
-                            <span>{{ __('Welcome') }}</span>
-                            <h2>{{ getNameUser() }}</h2>
-                        </div>
+                        <a href="{{ route('home') }}" class="site_title">
+                            <img src="{{ asset('upload/logosistema.png') }}" alt="Logo"
+                                style="width: 80%;  height: auto; margin-right: 20px;">
+                        </a>
                     </div>
-                    <!-- /menu profile quick info -->
 
                     <br />
 

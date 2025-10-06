@@ -243,7 +243,7 @@
 
                                 <!-- Cliente Existente - Etapa 2: Pagamento -->
                                 <div class="row exists" id="existing-client-step2" style="display: none;">
-                                    @include('admin.agendamento.reuniao.pagamento')
+                                    @include('admin.agendamento.reuniao.pagamento_existe')
 
                                     <div class="row">
                                         <div class="col-md-12">
@@ -307,8 +307,8 @@
                                             <button type="button" class="btn btn-default" id="back-to-step2">
                                                 <i class="fa fa-arrow-left"></i> Voltar
                                             </button>
-                                            <button type="submit" class="btn btn-success pull-right" id="btn_submit_existing"
-                                                disabled>
+                                            <button type="submit" class="btn btn-success pull-right"
+                                                id="btn_submit_existing" disabled>
                                                 <i class="fa fa-save" id="show_loader"></i>&nbsp;{{ __('Save') }}
                                             </button>
                                             <a href="{{ route('agenda.index') }}" class="btn btn-danger pull-right"
@@ -434,11 +434,6 @@
             const step2Indicator = document.getElementById('step-2-indicator');
             const step3Indicator = document.getElementById('step-3-indicator');
 
-            // Elementos do pagamento
-            const formaPagamento = document.getElementById('forma_pagamento');
-            const paymentDetails = document.getElementById('payment-details');
-            const confirmarPagamento = document.getElementById('confirmar_pagamento');
-            const valorConsulta = document.getElementById('valor_consulta');
 
             function getActiveContext() {
                 if (newClientRadio.checked) {
@@ -451,26 +446,6 @@
                 }
             }
 
-            // Função para encontrar elementos no contexto ativo
-            function findActiveElements() {
-                const context = getActiveContext();
-
-                if (!context) return {};
-
-                return {
-                    plataformaSelect: context.querySelector('select[id*="vc_plataforma"]'),
-                    linkInput: context.querySelector('input[id*="vc_link_acesso"]'),
-                    checkbox: context.querySelector('input[type="checkbox"][id*="it_termo"]'),
-                    dateInput: context.querySelector('input[type="text"][id*="data"]'),
-                    timeInput: context.querySelector('select[id*="hora"]'),
-                    valorConsulta: context.querySelector('#custo'),
-                    formaPagamento: context.querySelector('#forma_pagamento'),
-                    confirmarPagamento: context.querySelector('#confirmar_pagamento'),
-                    referenciaInput: context.querySelector('#referencia_pagamento'),
-                    comprovativoInput: context.querySelector('#comprovativo'),
-                    context: context
-                };
-            }
 
             function navigateToStep(stepNumber) {
                 if (!newClientRadio.checked) return; // Só funciona para novos clientes
@@ -492,6 +467,8 @@
                     newClientStep2.classList.add('show');
                     if (step1Indicator) step1Indicator.className = 'step-item step-completed';
                     if (step2Indicator) step2Indicator.className = 'step-item step-active';
+                    // Inicializar Select2 e flatpickr para o step 2
+
                 } else if (stepNumber === 3) {
                     newClientStep3.classList.add('show');
                     if (step1Indicator) step1Indicator.className = 'step-item step-completed';
@@ -500,10 +477,37 @@
                 }
 
                 setTimeout(() => {
-                    setupEventListeners();
-                    setupPaymentListeners();
-                    initializeDateTimePickers();
+                    setupTermsListeners();
                 }, 50);
+            }
+
+            // Controlar botões de salvar baseado nos termos
+            function toggleSaveButtons() {
+
+                const newTermsChecked = document.getElementById('new_it_termo')?.checked || false;
+
+                const existingTermsChecked = document.getElementById('existing_it_termo')?.checked || false;
+
+                if (btnSubmitExisting) {
+                    btnSubmitExisting.disabled = !newTermsChecked;
+                }
+
+                if (btnSubmit) {
+                    btnSubmit.disabled = !existingTermsChecked;
+                }
+            }
+
+            function setupTermsListeners() {
+                const newTermsCheckbox = document.getElementById('new_it_termo');
+                const existingTermsCheckbox = document.getElementById('existing_it_termo');
+
+                if (newTermsCheckbox) {
+                    newTermsCheckbox.addEventListener('change', toggleSaveButtons);
+                }
+
+                if (existingTermsCheckbox) {
+                    existingTermsCheckbox.addEventListener('change', toggleSaveButtons);
+                }
             }
 
             // Toggle entre tipos de cliente
@@ -534,9 +538,9 @@
 
                 // Reconfigurar após mudança
                 setTimeout(() => {
-                    setupEventListeners();
-                    setupPaymentListeners();
-                    initializeDateTimePickers();
+                    setupTermsListeners();
+                    // Inicializar Select2 baseado no tipo de cliente
+
                 }, 50);
             }
 
@@ -562,168 +566,10 @@
                 }
 
                 setTimeout(() => {
-                    setupEventListeners();
-                    setupPaymentListeners();
-                    initializeDateTimePickers();
+
                 }, 50);
             }
             // Função para configurar listeners do pagamento
-            function setupPaymentListeners() {
-                if (formaPagamento) {
-                    formaPagamento.addEventListener('change', function() {
-                        if (this.value && this.value !== 'dinheiro') {
-                            paymentDetails.style.display = 'block';
-                            document.getElementById('referencia_pagamento').required = true;
-                        } else {
-                            paymentDetails.style.display = 'none';
-                            document.getElementById('referencia_pagamento').required = false;
-                        }
-                        updateSubmitButtons();
-                    });
-                }
-
-
-                if (valorConsulta) {
-                    valorConsulta.addEventListener('input', updateSubmitButtons);
-                }
-            }
-
-            // Atualizar botões de submit
-            function updateSubmitButtons() {
-                let canSubmit = false;
-
-                // Verificar se estamos no passo de pagamento
-                const isPaymentStep = (newClientRadio.checked && newClientStep3.classList.contains('show')) ||
-                    (!newClientRadio.checked && existingClientStep2.classList.contains('show'));
-
-                if (isPaymentStep) {
-
-
-                    const {
-                        checkbox,
-                        dateInput,
-                        comprovativoInput,
-                        timeInput
-                    } = findActiveElements();
-
-                    if (checkbox) {
-
-                        const isChecked = checkbox.checked;
-                        canSubmit = isChecked;
-                    } else {
-                        canSubmit = false;
-                    }
-                } else {
-                    canSubmit = false;
-                }
-
-
-                // Sempre atualizar o estado dos botões
-                if (btnSubmit) {
-                    btnSubmit.disabled = !canSubmit;
-                }
-                if (btnSubmitExisting) {
-                    btnSubmitExisting.disabled = !canSubmit;
-                }
-            }
-
-            // Gerar link da plataforma
-            function handlePlatformChange() {
-                const {
-                    plataformaSelect,
-                    linkInput
-                } = findActiveElements();
-
-                if (!plataformaSelect) return;
-
-            }
-
-            // Configurar event listeners
-            function setupEventListeners() {
-                const {
-                    plataformaSelect,
-                    checkbox,
-                    dateInput,
-                    timeInput,
-
-                } = findActiveElements();
-
-                // Remover listeners antigos do documento inteiro (para evitar conflitos)
-                document.querySelectorAll('select[id*="vc_plataforma"]').forEach(select => {
-                    select.removeEventListener('change', handlePlatformChange);
-                });
-
-                document.querySelectorAll('input[type="checkbox"][id*="it_termo"]').forEach(cb => {
-                    cb.removeEventListener('change', updateSubmitButtons);
-                });
-
-                document.querySelectorAll('input[id*="data"]').forEach(el => el.removeEventListener('change',
-                    updateSubmitButtons));
-
-                document.querySelectorAll('input[id*="hora"]').forEach(el => el.removeEventListener('change',
-                    updateSubmitButtons));
-
-                document.querySelectorAll('input[id*="comprovativo"]').forEach(el => el.removeEventListener(
-                    'change',
-                    updateSubmitButtons));
-
-                // Remover listeners de pagamento
-                document.querySelectorAll('#valor_consulta').forEach(el => el.removeEventListener('input',
-                    updateSubmitButtons));
-                document.querySelectorAll('#forma_pagamento').forEach(el => el.removeEventListener('change',
-                    updateSubmitButtons));
-
-                document.querySelectorAll('#referencia_pagamento').forEach(el => el.removeEventListener('input',
-                    updateSubmitButtons));
-
-                // Adicionar listeners apenas aos elementos ativos
-                const {
-                    valorConsulta,
-                    formaPagamento,
-                    confirmarPagamento,
-                    referenciaInput
-                } = findActiveElements();
-
-                if (plataformaSelect) {
-                    plataformaSelect.addEventListener('change', handlePlatformChange);
-                }
-
-                if (checkbox) {
-                    checkbox.addEventListener('change', updateSubmitButtons);
-                }
-
-                if (dateInput) {
-                    dateInput.addEventListener('change', updateSubmitButtons);
-                    $(dateInput).on('changeDate', updateSubmitButtons);
-                }
-
-                if (timeInput) {
-                    timeInput.addEventListener('change', updateSubmitButtons);
-                    $(timeInput).on('dp.change', updateSubmitButtons);
-                }
-
-                // Listeners para pagamento
-                if (valorConsulta) {
-                    valorConsulta.addEventListener('input', updateSubmitButtons);
-                }
-
-                if (formaPagamento) {
-                    formaPagamento.addEventListener('change', updateSubmitButtons);
-                }
-
-                if (confirmarPagamento) {
-                    confirmarPagamento.addEventListener('change', updateSubmitButtons);
-                }
-
-                if (referenciaInput) {
-                    referenciaInput.addEventListener('input', updateSubmitButtons);
-                }
-
-                // Atualizar estado inicial
-                updateSubmitButtons();
-                handleAreaChange();
-                handleDocumentoChange();
-            }
 
             // Event listeners para radio buttons
             if (newClientRadio) newClientRadio.addEventListener('change', toggleClientType);
@@ -806,18 +652,24 @@
             }
 
             toggleClientType();
+
+            // Controle dos botões usando delegação de eventos
+            document.addEventListener('change', function(e) {
+                if (e.target.id === 'new_it_termo' || e.target.id === 'existing_it_termo') {
+                    toggleSaveButtons();
+                }
+            });
         });
     </script>
-
 
 @endsection
 
 @push('js')
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
     <script src="{{ asset('assets/js/appointment/get-days-advogado.js') }}"></script>
     <script src="{{ asset('assets/admin/appointment/appointment.js') }}"></script>
     <script src="{{ asset('assets/js/masked-input/masked-input.min.js') }}"></script>
     <script src="{{ asset('assets/js/appointment/appointment-validation.js') }}"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
 @endpush

@@ -1,5 +1,7 @@
 "use strict";
 var select2Case = $('#select2Case').val();
+var select2Reuniao = $('#select2Reuniao').val();
+var select2Consulta = $('#select2Consulta').val();
 var date_format_datepiker = $('#date_format_datepiker').val();
 var FormControlsClient = {
 
@@ -94,6 +96,68 @@ jQuery(document).ready(function () {
         templateResult: getfName,
     });
 
+    $('#reuniao_id').select2({
+        ajax: {
+            url: select2Reuniao,
+            data: function (params) {
+                return {
+                    search: params.term
+                };
+            },
+            dataType: 'json',
+            processResults: function (data) {
+                return {
+                    results: data.items.map(function (item) {
+                        var clientName = (item.tipo == 2) ? (item.nome + ' '+ item.sobrenome) : item.instituicao;
+                        return {
+                            id: item.id,
+                            text: item.vc_entidade + ' - ' + clientName,
+                            otherfield: item
+                        };
+                    }),
+                    pagination: {
+                        more: data.pagination
+                    }
+                }
+            },
+            delay: 50
+        },
+        placeholder: 'Seleccionar reunião',
+        language: 'pt',
+        templateResult: getReuniaoName,
+    });
+
+    $('#consulta_id').select2({
+        ajax: {
+            url: select2Consulta,
+            data: function (params) {
+                return {
+                    search: params.term
+                };
+            },
+            dataType: 'json',
+            processResults: function (data) {
+                return {
+                    results: data.items.map(function (item) {
+                        var clientName = (item.tipo == 2) ? (item.nome + ' '+ item.sobrenome) : item.instituicao;
+                        return {
+                            id: item.id,
+                            text: item.vc_entidade + ' - ' + clientName,
+                            otherfield: item
+                        };
+                    }),
+                    pagination: {
+                        more: data.pagination
+                    }
+                }
+            },
+            delay: 50
+        },
+        placeholder: 'Seleccionar consulta',
+        language: 'pt',
+        templateResult: getConsultaName,
+    });
+
     $("#project_status_id").select2({
         allowClear: true,
         language: 'pt',
@@ -131,10 +195,14 @@ jQuery(document).ready(function () {
         var optionSelected = $(this).find("option:selected");
         var label_name = optionSelected.val();
 
+        $('.task_selection').addClass('hide');
+        
         if (label_name == "case") {
-            $('.task_selection').removeClass('hide');
-        } else {
-            $('.task_selection').addClass('hide');
+            $('#case_selection').removeClass('hide');
+        } else if (label_name == "reuniao") {
+            $('#reuniao_selection').removeClass('hide');
+        } else if (label_name == "consulta") {
+            $('#consulta_selection').removeClass('hide');
         }
     });
 
@@ -150,5 +218,31 @@ function getfName(data) {
     var clientName = (data.tipo == 2) ? data.nome + ' ' + data.sobrenome : data.instituicao;
     
     var $html = $("<p style='margin-bottom: 0;'><b>" + clientName + "</b> <br> " + data.no_interno + "</p>");
+    return $html;
+}
+
+function getReuniaoName(data) {
+    if (!data.id) {
+        return data.text;
+    }
+    data = data.otherfield;
+    
+    var clientName = (data.tipo == 2) ? data.nome + ' ' + data.sobrenome : data.instituicao;
+    var dataHora = new Date(data.data + ' ' + data.hora).toLocaleString('pt-PT');
+    
+    var $html = $("<p style='margin-bottom: 0;'><b>" + data.vc_entidade + "</b> <br> Motivo: " + data.vc_motivo + "<br>Cliente: " + clientName + "<br>Data: " + dataHora + "</p>");
+    return $html;
+}
+
+function getConsultaName(data) {
+    if (!data.id) {
+        return data.text;
+    }
+    data = data.otherfield;
+    
+    var clientName = (data.tipo == 2) ? data.nome + ' ' + data.sobrenome : data.instituicao;
+    var dataHora = new Date(data.data + ' ' + data.hora).toLocaleString('pt-PT');
+    
+    var $html = $("<p style='margin-bottom: 0;'><b>" + data.vc_entidade + "</b> <br> Área: " + data.vc_area + "<br>Cliente: " + clientName + "<br>Data: " + dataHora + "</p>");
     return $html;
 }

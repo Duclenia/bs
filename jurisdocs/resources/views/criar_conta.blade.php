@@ -50,23 +50,23 @@
                             <input type="text" name="l_name" class="form-control text-uppercase" id="l_name"  autocomplete="off" maxlength="50"
                                    data-msg-required="Por favor, insere o sobrenome">
                         </div>
-                        
-                        
+
+
                         <div class="col-md-4 col-sm-12 col-xs-12 form-group instituicao" style="display: none">
                             <label for="instituicao">Institui&ccedil;&atilde;o <span class="text-danger">*</span></label>
                             <input type="text" name="instituicao" class="form-control text-uppercase" id="instituicao" autocomplete="off"
                                    data-msg-required="Por favor, insere o nome da instituicao">
                         </div>
-                        
+
                         <div class="col-md-4 col-sm-12 col-xs-12 form-group">
                         <label for="nif">N&ordm; de Identifica&ccedil;&atilde;o Fiscal <span class="text-danger">*</span></label>
                         <input type="text" name="nif" class="form-control text-uppercase" id="nif" autocomplete="off" required>
                     </div>
-                    
+
                     <div class="col-md-4 col-sm-12 col-xs-12 form-group documento" style="display: none">
                         <label for="documento">Documento de Identifica&ccedil;&atilde;o <span class="text-danger">*</span></label>
                         <select name="documento" class="form-control" id="documento" required
-                                
+
                                 data-msg-required="Por favor, seleccione o documento de identificação"
                                 >
                             <option value="" selected disabled>Seleccionar</option>
@@ -80,7 +80,7 @@
                         <label for="ndi"> N&ordm do doc. de Identifica&ccedil;&atilde;o <span class="text-danger">*</span></label>
                         <input type="text" name="ndi" class="form-control text-uppercase" id="ndi" required
                              data-msg-required="Por favor, insere o nº do documento de identificação"
-                           > 
+                           >
                     </div>
 
 
@@ -96,7 +96,7 @@
                             </select>
                         </div>
 
-                        
+
                         <div class="col-md-4 col-sm-12 col-xs-12 form-group">
                             <label for="mobile">Telem&oacute;vel <span class="text-danger">*</span></label>
                             <input type="text" name="mobile" class="form-control" id="mobile" required autocomplete="off">
@@ -131,7 +131,7 @@
                                     data-url = "{{route('get.provincia')}}"
                                     data-target="#pais"
                                     data-clear="#municipio_id"
-                                    
+
                                     class="form-control state-select2 provincia">
                                 <option value=""> Seleccionar</option>
 
@@ -180,7 +180,7 @@
                                 <input type="hidden" name="route-exist-check"
                                        id="route-exist-check"
                                        value="{{ url('admin/check_client_email_exits') }}">
-                                
+
                                 <input type="hidden" name="token-value"
                                        id="token-value"
                                        value="{{csrf_token()}}">
@@ -201,7 +201,7 @@
                             <div class="clearfix"></div>
                             <br/>
                             <div style="text-align: center;">
-                                <p>©2021 JurisDocs - Gest&atilde;o de Escrit&oacute;rio de Advogados. Desenvolvido por Mwango Click</p>
+                                <p>©2025 JurisDocs - Gest&atilde;o de Escrit&oacute;rio de Advogados. Desenvolvido por Mwango Click</p>
                             </div>
                         </div>
                     </div>

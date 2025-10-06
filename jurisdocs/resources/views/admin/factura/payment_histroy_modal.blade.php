@@ -14,7 +14,7 @@
                         <table class="table">
                             <thead>
                             <tr>
-                                <th>Factura No</th>
+                                <th>Factura Nº</th>
                                 <th>Valor</th>
                                 <th>Data de recebimento</th>
                                 <th>Forma de pagamento</th>

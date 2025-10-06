@@ -5,8 +5,9 @@ namespace App;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-
-use App\Models\{Permission,Role,Admin,Cliente};
+use Illuminate\Support\Facades\DB;
+use App\Models\{Permission, Role, Admin, AgendaNotificacao, Cliente};
+use Illuminate\Support\Facades\Auth;
 
 class User extends Authenticatable
 {
@@ -18,7 +19,11 @@ class User extends Authenticatable
      * @var array
      */
     protected $fillable = [
-        'name', 'email', 'password','user_type', 'language'
+        'name',
+        'email',
+        'password',
+        'user_type',
+        'language'
     ];
 
     /**
@@ -27,7 +32,8 @@ class User extends Authenticatable
      * @var array
      */
     protected $hidden = [
-        'password', 'remember_token',
+        'password',
+        'remember_token',
     ];
 
     /**
@@ -46,8 +52,12 @@ class User extends Authenticatable
 
     public function hasPermissao(Permission $permissao)
     {
-// retorna todas as funções associadas a uma permissão
+        // retorna todas as funções associadas a uma permissão
         return $this->funcaoUtilizador($permissao->funcoes);
+    }
+    public function getNotificacoesCountAttribute()
+    {
+        return $this->agendaNotificacoes()->where('lida', false)->count();
     }
 
     /**
@@ -62,11 +72,15 @@ class User extends Authenticatable
         return $this->funcoes->contains('nome', $funcoes);
     }
 
+    public function agendaNotificacoes()
+    {
+        return $this->hasMany(AgendaNotificacao::class, 'user_id');
+    }
+
     public function admin()
     {
         return $this->hasOne(Admin::class, 'user_id');
     }
-
 
     public function cliente()
     {

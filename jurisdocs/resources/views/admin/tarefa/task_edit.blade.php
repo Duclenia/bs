@@ -141,6 +141,12 @@
                     <label for="reuniao_id">Reunião</label>
                     <select name="related_id" class="form-control selct2-width-100" id="reuniao_id">
                         <option value="">Seleccionar</option>
+                        @foreach($reunioes as $reuniao)
+                        <option value="{{$reuniao->id}}"
+                                @if(isset($task) && $task->rel_id == $reuniao->id) selected="" @endif>
+                            {{$reuniao->vc_entidade}} - {{date('d/m/Y H:i', strtotime($reuniao->data . ' ' . $reuniao->hora))}}
+                        </option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -148,6 +154,12 @@
                     <label for="consulta_id">Consulta</label>
                     <select name="related_id" class="form-control selct2-width-100" id="consulta_id">
                         <option value="">Seleccionar</option>
+                        @foreach($consultas as $consulta)
+                        <option value="{{$consulta->id}}"
+                                @if(isset($task) && $task->rel_id == $consulta->id) selected="" @endif>
+                            {{$consulta->vc_tipo}} - {{date('d/m/Y H:i', strtotime($consulta->data . ' ' . $consulta->hora))}}
+                        </option>
+                        @endforeach
                     </select>
                 </div>
         </div>

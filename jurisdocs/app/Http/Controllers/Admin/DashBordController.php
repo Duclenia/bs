@@ -10,10 +10,11 @@ use App\Models\EstadoProcesso;
 use App\Models\Juiz;
 use App\Models\Agenda;
 use App\Models\ConfiguracaoGeral;
-use DB;
+use Illuminate\Support\Facades\DB;
 use PDF;
 use App\Models\Admin;
 use App\Helpers\LogActivity;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB as FacadesDB;
 
 class DashBordController extends Controller
@@ -510,7 +511,6 @@ class DashBordController extends Controller
     {
         $date = date('Y-m-d');
 
-        // Se for uma consulta de dia específico
         if (isset($request->selected_date) && !empty($request->selected_date)) {
             $date = $request->selected_date;
         } elseif (isset($request->appoint_date) && !empty($request->appoint_date)) {
@@ -524,16 +524,12 @@ class DashBordController extends Controller
             2 => 'time',
         );
 
-
         $totalData = DB::table('agenda AS a')
             ->leftJoin('cliente AS ac', 'ac.id', '=', 'a.cliente_id')
             ->leftjoin('admin AS adm', 'adm.user_id', '=', 'a.advogado_id')
             ->leftjoin('pessoasingular AS ps', 'ps.id', '=', 'adm.pessoasingular_id')
             ->whereDate('data', $date)
-
             ->count();
-        $totalRec = $totalData;
-        // $totalData = DB::table('appointments')->count();
 
         $limit = $request->input('length');
         $start = $request->input('start');
@@ -541,43 +537,78 @@ class DashBordController extends Controller
         $dir = $request->input('order.0.dir');
 
         $search = $request->input('search.value');
-        $terms = DB::table('agenda AS a')
-            ->leftJoin('cliente AS ac', 'ac.id', '=', 'a.cliente_id')
-            ->leftjoin('admin AS adm', 'adm.user_id', '=', 'a.advogado_id')
-            ->leftjoin('pessoasingular AS ps', 'ps.id', '=', 'adm.pessoasingular_id')
-
-            ->select(
-                'ps.nome AS advogado_nome',
-                'ps.sobrenome AS advogado_sobrenome',
-                'a.id AS id',
-                'a.activo AS status',
-                'a.telefone AS mobile',
-                'a.data AS date',
-                'a.hora AS app_time',
-                'ac.nome AS name',
-                'ac.instituicao',
-                'a.nome AS appointment_name',
-                'ac.nome AS first_name',
-                'ac.sobrenome AS last_name',
-                'a.cliente_id AS client_id',
-                'a.type As type'
-            )
-            ->whereDate('data', $date)
-            ->where('a.activo', ['OPEN', 'TO FORWARD'])
-            ->where(function ($query) use ($search) {
-                return $query->where('a.telefone', 'LIKE', "%{$search}%")
-                    ->orWhere('a.nome', 'LIKE', "%{$search}%")
-                    ->orWhere('ac.nome', 'LIKE', "%{$search}%")
-                    ->orWhere('ac.sobrenome', 'LIKE', "%{$search}%")
-                    ->orWhere('a.activo', 'LIKE', "%{$search}%")
-                    ->orWhereRaw("concat(ac.nome, ' ', ac.sobrenome) like '%{$search}%' ");
-            })
-            ->offset($start)
-            ->limit($limit)
-            ->orderBy($order, $dir)
-            ->get();
-
-
+        if (Auth::user()->user_type == 'ADV') {
+            $terms = DB::table('agenda AS a')
+                ->leftJoin('cliente AS ac', 'ac.id', '=', 'a.cliente_id')
+                ->leftjoin('admin AS adm', 'adm.user_id', '=', 'a.advogado_id')
+                ->leftjoin('pessoasingular AS ps', 'ps.id', '=', 'adm.pessoasingular_id')
+                ->where('adm.user_id', Auth::user()->id)
+                ->select(
+                    'ps.nome AS advogado_nome',
+                    'ps.sobrenome AS advogado_sobrenome',
+                    'a.id AS id',
+                    'a.activo AS status',
+                    'a.telefone AS mobile',
+                    'a.data AS date',
+                    'a.hora AS app_time',
+                    'ac.nome AS name',
+                    'ac.instituicao',
+                    'a.nome AS appointment_name',
+                    'ac.nome AS first_name',
+                    'ac.sobrenome AS last_name',
+                    'a.cliente_id AS client_id',
+                    'a.type As type'
+                )
+                ->whereDate('data', $date)
+                ->where('a.activo', ['OPEN', 'TO FORWARD'])
+                ->where(function ($query) use ($search) {
+                    return $query->where('a.telefone', 'LIKE', "%{$search}%")
+                        ->orWhere('a.nome', 'LIKE', "%{$search}%")
+                        ->orWhere('ac.nome', 'LIKE', "%{$search}%")
+                        ->orWhere('ac.sobrenome', 'LIKE', "%{$search}%")
+                        ->orWhere('a.activo', 'LIKE', "%{$search}%")
+                        ->orWhereRaw("concat(ac.nome, ' ', ac.sobrenome) like '%{$search}%' ");
+                })
+                ->offset($start)
+                ->limit($limit)
+                ->orderBy($order, $dir)
+                ->get();
+        } else {
+            $terms = DB::table('agenda AS a')
+                ->leftJoin('cliente AS ac', 'ac.id', '=', 'a.cliente_id')
+                ->leftjoin('admin AS adm', 'adm.user_id', '=', 'a.advogado_id')
+                ->leftjoin('pessoasingular AS ps', 'ps.id', '=', 'adm.pessoasingular_id')
+                ->select(
+                    'ps.nome AS advogado_nome',
+                    'ps.sobrenome AS advogado_sobrenome',
+                    'a.id AS id',
+                    'a.activo AS status',
+                    'a.telefone AS mobile',
+                    'a.data AS date',
+                    'a.hora AS app_time',
+                    'ac.nome AS name',
+                    'ac.instituicao',
+                    'a.nome AS appointment_name',
+                    'ac.nome AS first_name',
+                    'ac.sobrenome AS last_name',
+                    'a.cliente_id AS client_id',
+                    'a.type As type'
+                )
+                ->whereDate('data', $date)
+                ->where('a.activo', ['OPEN', 'TO FORWARD'])
+                ->where(function ($query) use ($search) {
+                    return $query->where('a.telefone', 'LIKE', "%{$search}%")
+                        ->orWhere('a.nome', 'LIKE', "%{$search}%")
+                        ->orWhere('ac.nome', 'LIKE', "%{$search}%")
+                        ->orWhere('ac.sobrenome', 'LIKE', "%{$search}%")
+                        ->orWhere('a.activo', 'LIKE', "%{$search}%")
+                        ->orWhereRaw("concat(ac.nome, ' ', ac.sobrenome) like '%{$search}%' ");
+                })
+                ->offset($start)
+                ->limit($limit)
+                ->orderBy($order, $dir)
+                ->get();
+        }
 
         $totalFiltered = $terms->count();
 
@@ -613,28 +644,59 @@ class DashBordController extends Controller
     {
         $date = $request->selected_date ?? date('Y-m-d');
 
-        $appointments = DB::table('agenda AS a')
-            ->leftJoin('cliente AS ac', 'ac.id', '=', 'a.cliente_id')
-            ->leftjoin('admin AS adm', 'adm.user_id', '=', 'a.advogado_id')
-            ->leftjoin('pessoasingular AS ps', 'ps.id', '=', 'adm.pessoasingular_id')
+        if (Auth::user()->user_type == 'ADV') {
+            
+            $appointments = DB::table('agenda AS a')
+                ->leftJoin('cliente AS ac', 'ac.id', '=', 'a.cliente_id')
+                ->leftjoin('admin AS adm', 'adm.user_id', '=', 'a.advogado_id')
+                ->leftjoin('pessoasingular AS ps', 'ps.id', '=', 'adm.pessoasingular_id')
+                ->leftJoin('factura as f', 'a.id', '=',  'f.agenda_id')
+                ->leftjoin('payment_receiveds as p', 'f.id',  '=', 'p.factura_id')
+                ->where('a.advogado_id', Auth::user()->id)
+                ->select(
+                    'a.id',
+                    'p.status',
+                    'a.activo',
+                    'ps.nome AS advogado_nome',
+                    'ps.sobrenome AS advogado_sobrenome',
+                    'a.telefone AS mobile',
+                    'a.hora AS app_time',
+                    'ac.nome AS first_name',
+                    'ac.sobrenome AS last_name',
+                    'ac.instituicao',
+                    'a.nome AS appointment_name',
+                    'a.type'
+                )
+                ->whereDate('a.data', $date)
+                ->orderBy('a.hora', 'asc')
+                ->get();
+        } else {
 
-            ->select(
-                'a.id',
-                'ps.nome AS advogado_nome',
-                'ps.sobrenome AS advogado_sobrenome',
-                'a.telefone AS mobile',
-                'a.hora AS app_time',
-                'ac.nome AS first_name',
-                'ac.sobrenome AS last_name',
-                'ac.instituicao',
-                'a.nome AS appointment_name',
-                'a.type'
-            )
-            ->whereDate('a.data', $date)
+            $appointments = DB::table('agenda AS a')
+                ->leftJoin('cliente AS ac', 'ac.id', '=', 'a.cliente_id')
+                ->leftjoin('admin AS adm', 'adm.user_id', '=', 'a.advogado_id')
+                ->leftjoin('pessoasingular AS ps', 'ps.id', '=', 'adm.pessoasingular_id')
+                ->leftJoin('factura as f', 'a.id', '=',  'f.agenda_id')
+                ->leftjoin('payment_receiveds as p', 'f.id',  '=', 'p.factura_id')
 
-            ->orderBy('a.hora', 'asc')
-            ->get();
-
+                ->select(
+                    'a.id',
+                    'p.status',
+                    'a.activo',
+                    'ps.nome AS advogado_nome',
+                    'ps.sobrenome AS advogado_sobrenome',
+                    'a.telefone AS mobile',
+                    'a.hora AS app_time',
+                    'ac.nome AS first_name',
+                    'ac.sobrenome AS last_name',
+                    'ac.instituicao',
+                    'a.nome AS appointment_name',
+                    'a.type'
+                )
+                ->whereDate('a.data', $date)
+                ->orderBy('a.hora', 'asc')
+                ->get();
+        }
         $data = [];
         foreach ($appointments as $appointment) {
             $clientName = '';
@@ -649,7 +711,8 @@ class DashBordController extends Controller
                 'name' => $clientName,
                 'advogado' => $appointment->advogado_nome . ' ' . $appointment->advogado_sobrenome,
                 'time' => date('H:i', strtotime($appointment->app_time)),
-                'mobile' => $appointment->mobile
+                'status' => $appointment->status,
+                'activo' => $appointment->activo,
             ];
         }
 

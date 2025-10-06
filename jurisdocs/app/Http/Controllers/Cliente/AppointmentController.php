@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Cliente;
 
-use App\AgendamentoConsulta;
-use App\AgendamentoReuniao;
+use App\Models\AgendamentoConsulta;
+use App\Models\AgendamentoReuniao;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\{
@@ -13,12 +13,12 @@ use App\Models\{
 use App\Helpers\LogActivity;
 use App\Http\Controllers\Cliente\AppointmentConsultaController;
 use App\Http\Controllers\Cliente\AppointmentReuniaoController;
-use App\Notifications\ActivityNotification;
+
 use App\Services\ZoomService;
-use Illuminate\Support\Facades\Notification;
+
 use App\Traits\DatatablTrait;
-use Gate;
-use DB;
+use Illuminate\Auth\Access\Gate;
+use Illuminate\Support\Facades\DB;
 
 class AppointmentController extends Controller
 {
@@ -27,12 +27,15 @@ class AppointmentController extends Controller
 
 
     private $cliente;
-
+    private $agendaReuniao;
+    private $agendaConsulta;
     private $clienteAgenda;
 
-    public function __construct(Cliente $cliente)
+    public function __construct(Cliente $cliente, AppointmentConsultaController $ac, AppointmentReuniaoController $ar)
     {
         $this->cliente = $cliente;
+        $this->agendaReuniao = $ar;
+        $this->agendaConsulta = $ac;
     }
 
     /**
@@ -93,6 +96,9 @@ class AppointmentController extends Controller
             $agenda->hora = date('H:i:s', strtotime($request->time));
             $agenda->observacao = addslashes($request->vc_nota);
             $agenda->type = 'exists';
+            $custo = preg_replace('/\x{00A0}|\s/u', '', $request->custo);
+            // Pega só a parte antes do ponto
+            $agenda->custo = intval($custo);
             $agenda->advogado_id = $request->advogado_id;
 
             if ($request->vc_plataforma == 'zoom') {
@@ -108,28 +114,24 @@ class AppointmentController extends Controller
             }
             $agenda->save();
 
+            $emailPadrao = $this->criarCorpoEmailNovoAgendamento($agenda->id);
+
+            $clienteNome = $agenda->cliente;
+            $advogadoNome = $agenda->advogado->admin->pessoasingular;
+            $dataFormatada = date('d/m/Y H:i', strtotime($agenda->data . '' . $agenda->hora));
+
             if ($request->type_agenda == "reuniao") {
+                $mensagem = "Novo agendamento de reunião criado para {$clienteNome->nome} com o advogado {$advogadoNome->nome} {$advogadoNome->sobrenome} em {$dataFormatada}";
+                $titulo = "Novo Agendamento - Reunião";
+                \App\Models\AgendaNotificacao::criarNotificacao($agenda->id, 'novo_agendamento', $mensagem, $titulo, $emailPadrao);
 
-                $agendaReuniao = new AgendamentoReuniao();
-                $agendaReuniao->vc_entidade =  ($request->vc_entidade) ? $request->vc_entidade : $request->instituicao;
-
-                $agendaReuniao->vc_motivo = addslashes($request->vc_motivo);
-                $agendaReuniao->vc_nota = addslashes($request->vc_nota);
-                $agendaReuniao->agenda_id = $agenda->id;
-                $agendaReuniao->it_termo = $request->it_termo;
-                $agendaReuniao->save();
-                return redirect()->route('cliente.reuniao.index')->with('success', "Agenda criada.");
+                return $this->agendaReuniao->store($agenda, $request);
             } else {
-                $agendaconsulta = new AgendamentoConsulta();
-                $agendaconsulta->vc_tipo = $request->vc_tipo;
-                $agendaconsulta->vc_area = $request->vc_area ? $request->vc_area : $request->vc_area_outro;
-                $agendaconsulta->vc_nota = addslashes($request->vc_nota);
-                $agendaconsulta->agenda_id = $agenda->id;
-                $agendaconsulta->it_termo = $request->it_termo;
-                $agendaconsulta->it_envDocs = $request->it_envDocs ? $request->it_envDocs : 0;
-                $agendaconsulta->vc_caminho_documento = $request->vc_doc;
-                $agendaconsulta->save();
-                return redirect()->route('cliente.consulta.index')->with('success', "Agenda criada.");
+                $mensagem = "Novo agendamento de consulta criado para {$clienteNome->nome} com o advogado {$advogadoNome->nome} {$advogadoNome->sobrenome} em {$dataFormatada}";
+                $titulo = "Novo Agendamento - Consulta";
+                \App\Models\AgendaNotificacao::criarNotificacao($agenda->id, 'novo_agendamento', $mensagem, $titulo, $emailPadrao);
+
+                return $this->agendaConsulta->store($agenda, $request);
             }
         } catch (\Exception $e) {
             // Em produção, use log ao invés de dd()
@@ -260,7 +262,7 @@ class AppointmentController extends Controller
 
                 //for open status
                 $con .= "<option value='OPEN'";
-                if ($term->status == 'OPEN') {
+                if ($term->activo == 'OPEN') {
                     $con .= "selected";
                 }
                 $con .= ">Aberto</option>";
@@ -268,7 +270,7 @@ class AppointmentController extends Controller
                 //for CANCEL BY CLIENT status
 
                 $con .= "<option value='CANCEL BY CLIENT'";
-                if ($term->status == 'CANCEL BY CLIENT') {
+                if ($term->activo == 'CANCEL BY CLIENT') {
                     $con .= "selected";
                 }
                 $con .= ">Cancelado pelo cliente</option>";
@@ -276,7 +278,7 @@ class AppointmentController extends Controller
 
                 //for CANCEL BY ADVOCATE status
                 $con .= "<option value='CANCEL BY ADVOCATE'";
-                if ($term->status == 'CANCEL BY ADVOCATE') {
+                if ($term->activo == 'CANCEL BY ADVOCATE') {
                     $con .= "selected";
                 }
                 //$con .= ">Cancelado pelo advogado(a)</option>";

@@ -61,13 +61,12 @@
                             <thead>
                                 <tr>
                                     <th>No</th>
-                                    <th width="25%">{{ __('Tipo de Consulta') }}</th>
-                                    <th width="10%">Telefone</th>
-                                    <th width="15%">Area de Consulta</th>
-
+                                    <th>{{ __('Client Name') }}</th>
+                                    <th width="10%">Advogado</th>
+                                    <th width="20%">Area de Consulta</th>
                                     <th width="10%">{{ __('Date') }}</th>
-                                    <th>{{ __('Hora') }}</th>
-                                    <th data-orderable="false">Estado</th>
+                                    <th>Estado (pagamento)</th>
+                                    <th data-orderable="false">Estado (Consulta)</th>
                                     <th data-orderable="false">{{ __('Action') }}</th>
                                 </tr>
                             </thead>
@@ -116,7 +115,7 @@
 @push('js')
     <script src="{{ asset('assets/admin/jquery-confirm-master/js/jquery-confirm.js') }}"></script>
     <script src="{{ asset('assets/js/appointment/appointmentConsulta-datatable.js') }}"></script>
-     <script>
+    <script>
         window.routes = {
             getAdvogados: '{{ route('consulta.getAdvogados') }}',
             blockedDates: '{{ route('horario_advogado.blockedDates', '') }}',
@@ -125,5 +124,5 @@
             uploadComprovativo: '{{ route('agenda.uploadComprovativo') }}'
         };
     </script>
-     <script src="{{ asset('assets/js/appointment/upload-Payment.js') }}"></script>
+    <script src="{{ asset('assets/js/appointment/upload-Payment.js') }}"></script>
 @endpush

@@ -85,5 +85,53 @@ var DatatableRemoteAjaxDemo = function () {
     };
 }();
 jQuery(document).ready(function () {
-    DatatableRemoteAjaxDemo.init()
+    DatatableRemoteAjaxDemo.init();
+    
+    // Handler para mudança de status
+    $(document).on('change', '.task-status-select', function() {
+        var taskId = $(this).data('task-id');
+        var newStatus = $(this).val();
+        var selectElement = $(this);
+        
+        $.ajax({
+            url: '/bs/admin/tasks/update-status',
+            type: 'POST',
+            data: {
+                _token: $('meta[name="csrf-token"]').attr('content'),
+                task_id: taskId,
+                status: newStatus
+            },
+            success: function(response) {
+                if(response.success) {
+                    // Mostrar mensagem de sucesso
+                    if(typeof message !== 'undefined') {
+                        message.fire({
+                            type: 'success',
+                            title: 'Sucesso',
+                            text: response.message
+                        });
+                    }
+                } else {
+                    // Reverter seleção em caso de erro
+                    selectElement.val(selectElement.data('original-value'));
+                }
+            },
+            error: function() {
+                // Reverter seleção em caso de erro
+                selectElement.val(selectElement.data('original-value'));
+                if(typeof message !== 'undefined') {
+                    message.fire({
+                        type: 'error',
+                        title: 'Erro',
+                        text: 'Erro ao atualizar status da tarefa'
+                    });
+                }
+            }
+        });
+    });
+    
+    // Armazenar valor original para reverter em caso de erro
+    $(document).on('focus', '.task-status-select', function() {
+        $(this).data('original-value', $(this).val());
+    });
 });

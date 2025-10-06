@@ -40,12 +40,23 @@ var DatatableRemoteAjaxDemo = function () {
             "columns": [{
                 "data": "id"
             },
-            { "data": "vc_entidade" },
-            { "data": "mobile" },
-            { "data": "date" },
-            { "data": "time" },
+            {
+                "data": "vc_entidade",
+                "render": function (data, type, row) {
+                    return data && data.length > 10 ? data.substring(0, 10) + '...' : data;
+                }
+            },
+            {
+                "data": "advogado",
+                "render": function (data, type, row) {
+                    return data && data.length > 15 ? data.substring(0, 15) + '...' : data;
+                }
+            },
+            { "data": "date_time" },
             { "data": "is_active" },
+            { "data": "status_pagamento" },
             { "data": "action" }
+
             ],
             drawCallback: function () {
                 $('.appointment-select2').select2();

@@ -54,7 +54,7 @@
                 </div>
             </div>
         </a>
-        <a href="{{ route('agenda.index') }}">
+
             <div class="animated flipInY col-lg-3 col-md-3 col-sm-6  ">
                 <div class="tile-stats">
                     <div class="icon"><i class="fa fa-calendar-plus-o"></i>
@@ -65,7 +65,7 @@
                     <p>{{$total_agenda_futura ?? ''}} futuras</p>
                 </div>
             </div>
-        </a>
+
     </div>
     <br/>
     <div class="row">

@@ -44,14 +44,36 @@ jQuery(document).ready(function () {
         format: 'hh:mm A'
     });
 
+    // Select2 para cliente existente
+    $('#existing_exists_client').select2({
+        placeholder: 'Seleccionar cliente',
+        allowClear: true,
+        width: '100%'
+    });
+    
+    // Select2 para advogados com prefixos
+    $('#existing_select_advogado').select2({
+        placeholder: 'Seleccionar Advogado',
+        allowClear: true,
+        width: '100%'
+    });
+    
+    $('#new_select_advogado').select2({
+        placeholder: 'Seleccionar Advogado',
+        allowClear: true,
+        width: '100%'
+    });
+    
+    // Manter compatibilidade com IDs antigos
     $('#exists_client').select2({
-        placeholder: 'Seleccionar cliente'
+        placeholder: 'Seleccionar cliente',
+        allowClear: true,
+        width: '100%'
     });
     $('#select_advogado').select2({
         placeholder: 'Seleccionar Advogado',
-    });
-    $('#select_advogado_exist').select2({
-        placeholder: 'Seleccionar Advogado',
+        allowClear: true,
+        width: '100%'
     });
 
     $('input[name="type"]').on('change', function () {
@@ -63,16 +85,7 @@ jQuery(document).ready(function () {
             $('.exists :input').prop('disabled', false);
             $('.new :input').prop('disabled', true);
 
-            $("#exists_client").val('').select2({
-                placeholder: 'Seleccionar cliente'
-            });
-            $('#select_advogado_exist').val('').select2({
-                placeholder: 'Seleccionar Advogado',
-                language: "pt",
-            });
-            $("#exists_client").val('').select2({
-                placeholder: 'Seleccionar cliente'
-            });
+          
             $('#steps-indicator').hide();
             $('#existing-client-form, .exists-buttons').show();
             $('#new-client-step2').hide();
@@ -99,7 +112,6 @@ jQuery(document).ready(function () {
 
 
 function getMobileno(id) {
-
     if (id != '') {
         $.ajaxSetup({
             headers: {
@@ -112,17 +124,19 @@ function getMobileno(id) {
             data: { id: id },
             success: function (data) {
                 if (data.utilizador) {
-
+                    $('#existing_email').val(data.utilizador.email).prop('readonly', true);
+                    // Manter compatibilidade
                     $('#email').val(data.utilizador.email).prop('readonly', true);
                 }
                 else {
+                    $('#existing_email').val('').prop('readonly', false);
                     $('#email').val('').prop('readonly', false);
                 }
+                $('#existing_mobile').val(data.telefone).prop('readonly', true);
+                // Manter compatibilidade
                 $('#mobile').val(data.telefone).prop('readonly', true);
-
             }
         });
     }
-
 }
 

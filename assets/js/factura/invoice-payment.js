@@ -35,37 +35,21 @@ var FormControlsClient = {
                 receive_date: {
                     required: true,
                 },
-                referance_number: {
-                    required: function (element) {
-                        return checkDependency;
-                    }
-                },
-                cheque_date: {
-                    required: function (element) {
-                        return checkDateDependency;
-                    }
-                },
                 method: {
                     required: true,
                 }
-
             },
             messages: {
                 amount: {
-                    required: "Please enter amount.",
-                    number: "please enter digit 0-9."
+                    required: "Por favor digite o valor.",
+                    number: "Por favor, digite um numero valido"
                 },
                 receive_date: {
-                    required: "Please select date.",
+                    required: "Precisa selecionar a data.",
                 },
-                referance_number: {
-                    required: "Please enter reference no.",
-                },
-                cheque_date: {
-                    required: "Please select date.",
-                },
+
                 method: {
-                    required: "Please select payment method.",
+                    required: "Selecione o metodo de pagamento.",
                 }
             },
 
@@ -80,38 +64,44 @@ var FormControlsClient = {
                         'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
                     }
                 });
+                var formData = new FormData();
+                formData.append('amount', $('#amount').val());
+                formData.append('receive_date', $('#receive_date').val());
+                formData.append('method', $('#method').val());
+                formData.append('referance_number', $('#referance_number').val());
+                formData.append('note', $('#note').val());
+                formData.append('invoice_id', $('#invoice_id').val());
+                
+                // Adicionar arquivo se selecionado
+                var comprovantivoFile = $('#comprovativo')[0].files[0];
+                if (comprovantivoFile) {
+                    formData.append('comprovativo', comprovantivoFile);
+                }
+                
                 $.ajax({
                     url: url,
                     method: method_,
-                    data: {
-                        amount: $('#amount').val(),
-                        receive_date: $('#receive_date').val(),
-                        cheque_date: $('#cheque_date').val(),
-                        method: $('#method').val(),
-                        referance_number: $('#referance_number').val(),
-                        note: $('#note').val(),
-                        invoice_id: $('#invoice_id').val(),
-                    },
+                    data: formData,
+                    processData: false,
+                    contentType: false,
                     success: function (result) {
-                        if (result.errors) {
-                            $('#btn_loader').addClass('hide');
-                            $("button[name='judge_type_btn']").removeAttr("disabled", "disabled");
-                            $('.alert-danger').html('');
+                        if (result.error) {
+                            location.reload();
+                            message.fire({
+                                type: 'error',
+                                title: 'Erro',
+                                text: 'Erro.',
+                            });
                         } else {
                             $('.alert-danger').hide();
                             $('#clientPaymentreceivemodal').modal('hide');
                             location.reload();
-                            // success_massage('Payment save successfully.');
+
                             message.fire({
                                 type: 'success',
                                 title: 'Success',
-                                text: 'Payment save successfully.',
+                                text: 'Pagamento criado com sucesso.',
                             });
-
-
-                            //  var d = $('#clientAccountlistDatatable').DataTable();
-                            // d.ajax().reload();
-
                         }
                     }
                 });

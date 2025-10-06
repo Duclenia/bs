@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use Illuminate\Http\Request;
 use App\Http\Requests\StoreAppointment;
 use App\Http\Controllers\Controller;
-use App\Models\{Cliente, Agenda, Pais, Provincia, TipoDocumento, TipoPessoa};
+use App\Models\{Cliente, Agenda, AgendaNotificacao, Pais, Provincia, TipoDocumento, TipoPessoa};
 use App\Helpers\LogActivity;
 
 use App\Services\ZoomService;
@@ -104,21 +104,30 @@ class AppointmentController extends Controller
 
     public function store(StoreAppointment $request)
     {
-
         try {
-
             $agenda = $this->criarAgenda($request);
 
+            // Criar corpo de email para novo agendamento
+            $emailPadrao = $this->criarCorpoEmailNovoAgendamento($agenda->id);
+
+
+            $clienteNome = $agenda->cliente;
+            $advogadoNome = $agenda->advogado->admin->pessoasingular;
+            $dataFormatada = date('d/m/Y H:i', strtotime($agenda->data . '' . $agenda->hora));
+
             if ($request->type_agenda == "reuniao") {
+                $mensagem = "Novo agendamento de reunião criado para {$clienteNome->nome} com o advogado {$advogadoNome->nome} {$advogadoNome->sobrenome} em {$dataFormatada}";
+                $titulo = "Novo Agendamento - Reunião";
+                \App\Models\AgendaNotificacao::criarNotificacao($agenda->id, 'novo_agendamento', $mensagem, $titulo, $emailPadrao);
                 return $this->agendaReuniao->store($agenda, $request);
             } else {
-                return  $this->agendaConsulta->store($agenda, $request);
+                $mensagem = "Novo agendamento de consulta criado para {$clienteNome->nome} com o advogado {$advogadoNome->nome} {$advogadoNome->sobrenome} em {$dataFormatada}";
+                $titulo = "Novo Agendamento - Consulta";
+                \App\Models\AgendaNotificacao::criarNotificacao($agenda->id, 'novo_agendamento', $mensagem, $titulo, $emailPadrao);
+                return $this->agendaConsulta->store($agenda, $request);
             }
-
-            //Mail::to($request->email)->send(new MeetingCreatedMail($agenda));
         } catch (\Exception $e) {
-
-            return back()->with('error', 'Erro ao criar agenda.');
+            dd($e->getMessage());
         }
     }
 
@@ -135,18 +144,55 @@ class AppointmentController extends Controller
         $agenda->observacao = addslashes($request->vc_nota);
         $agenda->type = $request->type;
         $agenda->advogado_id = $request->advogado_id;
-        $agenda->custo = $request->custo;
+        $custo = preg_replace('/\x{00A0}|\s/u', '', $request->custo);
+        // Pega só a parte antes do ponto
+        $agenda->custo = intval($custo);
         $agenda->vc_plataforma = $request->vc_plataforma;
-
-        if ($request->vc_plataforma == 'zoom') {
+        $agenda->join_url = "https://us05web.zoom.us/j/89339571156?pwd=dEWpXOcOwbsQhrEGhOqICahp2w5q6S.1";
+        $agenda->start_url = 'https://us05web.zoom.us/s/89339571156?zak=eyJ0eXAiOiJKV1QiLCJzdiI6IjAwMDAwMiIsInptX3NrbSI6InptX28ybSIsImFsZyI6IkhTMjU2In0.eyJpc3MiOiJ3ZWIiLCJjbHQiOjAsIm1udW0iOiI4OTMzOTU3MTE1NiIsImF1ZCI6ImNsaWVudHNtIiwidWlkIjoiWjBlcmRHVmhTaGVpMHhFZzFMVU9BQSIsInppZCI6ImJiNGE3MmMzODRmZDQzZmFhMDdjNzM1MjljZDBkNDk3Iiwic2siOiIwIiwic3R5IjoxMDAsIndjZCI6InVzMDUiLCJleHAiOjE3NTkzMzg3NjAsImlhdCI6MTc1OTMzMTU2MCwiYWlkIjoiUGp6MzEwZU9Ra3k5YXVvdS1KVWhPQSIsImNpZCI6IiJ9.IWw8vOsI3s_NmvwEKxq2w27CYJCWJo1BICL8QSdA1OE';
+        /* if ($request->vc_plataforma == 'zoom') {
             $zoom = new ZoomService();
             $data = $zoom->createMeeting($request->vc_tipo ?: 'reunião', "{$request->date}T{$request->time}:00", 60);
             $agenda->join_url = $data['join_url'];
             $agenda->start_url = $data['start_url'];
-        }
+        } */
 
         $agenda->save();
+
         return $agenda;
+    }
+
+    private function criarCorpoEmailNovoAgendamento($agendaId)
+    {
+        $agenda = DB::table('agenda')
+            ->leftJoin('cliente', 'agenda.cliente_id', '=', 'cliente.id')
+            ->leftJoin('admin', 'agenda.advogado_id', '=', 'admin.user_id')
+            ->leftJoin('pessoasingular as ps', 'admin.pessoasingular_id', '=', 'ps.id')
+            ->select('agenda.*', 'cliente.nome as cliente_nome', 'ps.nome as advogado_nome', 'ps.sobrenome as advogado_sobrenome')
+            ->where('agenda.id', $agendaId)
+            ->first();
+
+        if (!$agenda) {
+            return [
+                'titulo' => 'Novo Agendamento',
+                'corpo' => 'Agendamento criado com sucesso.'
+            ];
+        }
+
+        $dados = [
+            'titulo' => 'Novo Agendamento Criado',
+            'cliente_nome' => $agenda->cliente_nome ?? 'Cliente',
+            'advogado_nome' => ($agenda->advogado_nome ?? 'Advogado') . ' ' . ($agenda->advogado_sobrenome ?? ''),
+            'data_agendamento' => $agenda->data ? date('d/m/Y H:i', strtotime($agenda->data . '' . $agenda->hora)) : 'Data não disponível',
+            'status' => 'Aberto'
+        ];
+
+        $corpo = view('emails.agendamento-criado', $dados)->render();
+
+        return [
+            'titulo' => $dados['titulo'],
+            'corpo' => $corpo
+        ];
     }
 
     public function show($id) {}
@@ -352,13 +398,13 @@ class AppointmentController extends Controller
         try {
             DB::beginTransaction();
             $agenda = Agenda::findOrFail($request->agendamento_id);
-            $old_advogado=$agenda->advogado_id;
+            $old_advogado = $agenda->advogado_id;
             $agenda->update([
                 'advogado_id' => $request->novo_advogado_id,
                 'data' => $request->nova_data,
                 'hora' => $request->novo_horario,
                 'activo' => 'TO FORWARD',
-                'id_old_advogado'=>$old_advogado
+                'id_old_advogado' => $old_advogado
             ]);
             DB::commit();
 

@@ -28,7 +28,12 @@
                     </ul>
                 </li>
 
-                <li><a href="{{ url('admin/facturaz/cliente') }}"><i class="fa fa-gavel"></i> {{ __('Invoice') }}</a></li>
+                <li><a href="{{ url('admin/facturaz/cliente') }}"><i class="fa fa-gavel"></i> {{ __('Invoice') }}</a>
+                </li>
+            @endif
+            @if (auth()->user()->user_type == 'ADV')
+                <li><a href="{{ route('advogado.appointments') }}"><i
+                            class="fa fa-tasks"></i>{{ __('Meus Agendamentos') }}</a></li>
             @endif
 
             @can('task_list')
@@ -115,6 +120,20 @@
                     </ul>
                 </li>
             @endif
+            @if (auth()->user()->can('task_list') || auth()->user()->can('service_list') || auth()->user()->can('invoice_list'))
+                <li><a><i class="fa fa-file-pdf-o"></i> Relatórios <span class="fa fa-chevron-down"></span></a>
+                    <ul class="nav child_menu">
+                        @can('task_list')
+                            <li><a href="{{ route('task.relatorio') }}">Tarefas</a></li>
+
+                            <li><a href="{{ route('reuniao.relatorio') }}">Reuniões</a></li>
+
+                            <li><a href="{{ route('consulta.relatorio') }}">Consultas</a></li>
+                        @endcan
+                    </ul>
+                </li>
+            @endif
+
 
             @if (auth()->user()->user_type != 'Cliente')
                 <li><a><i class="fa fa-gear"></i> {{ __('Settings') }} <span class="fa fa-chevron-down"></span></a>

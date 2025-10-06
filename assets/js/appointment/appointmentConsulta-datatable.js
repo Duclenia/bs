@@ -41,12 +41,27 @@ var DatatableRemoteAjaxDemo = function () {
                 "data": "id"
             },
 
-            { "data": "name" },
-            { "data": "mobile" },
-            { "data": "vc_area" },
-            { "data": "date" },
-            { "data": "time" },
+            {
+                "data": "name",
+                "render": function (data, type, row) {
+                    return data && data.length > 10 ? data.substring(0, 10) + '...' : data;
+                }
+            },
+            {
+                "data": "advogado",
+                "render": function (data, type, row) {
+                    return data && data.length > 10 ? data.substring(0, 10) + '...' : data;
+                }
+            },
+            {
+                "data": "vc_area",
+                "render": function (data, type, row) {
+                    return data && data.length > 10 ? data.substring(0, 10) + '...' : data;
+                }
+            },
+            { "data": "date_time" },
             { "data": "is_active" },
+            { "data": "status_pagamento" },
             { "data": "action" }
             ],
             drawCallback: function () {
@@ -62,7 +77,6 @@ var DatatableRemoteAjaxDemo = function () {
         init: function () {
             lsitDataInTable();
 
-
             $("#btn_clear").click(function () {
                 $('#date_from').val('');
                 $('#date_to').val('');
@@ -71,7 +85,6 @@ var DatatableRemoteAjaxDemo = function () {
                 DatatableRemoteAjaxDemo.init();
 
             });
-
 
             $("#search").click(function () {
                 t.destroy();

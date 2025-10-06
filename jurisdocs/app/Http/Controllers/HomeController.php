@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\{Cliente, Processo, EstadoProcesso, Juiz, Agenda};
-use DB;
+use Illuminate\Support\Facades\DB;
 use App\Helpers\LogActivity;
 
 class HomeController extends Controller
@@ -169,7 +169,7 @@ class HomeController extends Controller
                 'ps.nome AS advogado_nome',
                 'ps.sobrenome AS advogado_sobrenome',
             )
-      
+
             ->where('a.data', date('Y-m-d'))
             ->get();
         $data['appoint_calander'] = $getAppointment;
@@ -190,18 +190,106 @@ class HomeController extends Controller
 
     public function notificacoes()
     {
-        return view('notificacoes');
+        $user = auth()->user();
+
+        $notificacoes = DB::table('agenda_notificacoes as an')
+            ->leftJoin('agenda as a', 'an.agenda_id', '=', 'a.id')
+            ->leftJoin('cliente as c', 'a.cliente_id', '=', 'c.id')
+
+            ->where('an.user_id', $user->id)
+            ->orderBy('an.created_at', 'desc')
+            ->get();
+
+        return response()->json($notificacoes);
     }
 
     public function markNotification(Request $request)
     {
-        auth()->user()
-            ->unreadNotifications
-            ->when($request->input('id'), function ($query) use ($request) {
-                return $query->where('id', $request->input('id'));
-            })
-            ->markAsRead();
+        $user = auth()->user();
+
+        if ($request->input('id')) {
+            // Marcar notificação específica como lida
+            DB::table('agenda_notificacoes')
+                ->where('id', $request->input('id'))
+                ->where('user_id', $user->id)
+                ->update([
+                    'lida' => true,
+                    'data_leitura' => now()
+                ]);
+        } else {
+            // Marcar todas como lidas
+            DB::table('agenda_notificacoes')
+                ->where('user_id', $user->id)
+                ->where('lida', false)
+                ->update([
+                    'lida' => true,
+                    'data_leitura' => now()
+                ]);
+        }
 
         return response()->noContent();
+    }
+
+    public function listarNotificacoes()
+    {
+        $user = auth()->user();
+
+        $data['agenda_notificacoes'] = DB::table('agenda_notificacoes as an')
+            ->leftJoin('agenda as a', 'an.agenda_id', '=', 'a.id')
+            ->leftJoin('cliente as c', 'a.cliente_id', '=', 'c.id')
+            ->leftJoin('admin as adm', 'a.advogado_id', '=', 'adm.id')
+            ->leftJoin('pessoasingular as ps', 'adm.pessoasingular_id', '=', 'ps.id')
+            ->select(
+                'an.id',
+                'an.titulo',
+                'an.mensagem',
+                'an.tipo',
+                'an.lida',
+                'an.created_at',
+                'c.nome as cliente_nome',
+                'ps.nome as advogado_nome',
+                'ps.sobrenome as advogado_sobrenome',
+                'a.data as agenda_data',
+                'a.hora as agenda_hora',
+            )
+            ->where('an.user_id', $user->id)
+            ->orderBy('an.created_at', 'desc')
+            ->get();
+
+        $data['date_format_datepiker'] = 'dd/mm/yyyy';
+
+        return view('notificacoes', $data);
+    }
+
+    public function notificacoesAgendamentos()
+    {
+        $user = auth()->user();
+
+        $data['agenda_notificacoes'] = DB::table('agenda_notificacoes as an')
+            ->leftJoin('agenda as a', 'an.agenda_id', '=', 'a.id')
+            ->leftJoin('cliente as c', 'a.cliente_id', '=', 'c.id')
+            ->leftJoin('admin as adm', 'a.advogado_id', '=', 'adm.user_id')
+            ->leftJoin('pessoasingular as ps', 'adm.pessoasingular_id', '=', 'ps.id')
+            ->select(
+                'an.id',
+                'an.titulo',
+                'an.mensagem',
+                'an.tipo',
+                'an.lida',
+                'an.created_at',
+                'c.nome as cliente_nome',
+                'ps.nome as advogado_nome',
+                'ps.sobrenome as advogado_sobrenome',
+                'a.data as agenda_data',
+                'a.hora as agenda_hora'
+            )
+            ->where('an.user_id', $user->id)
+            ->where('an.tipo', 'novo_agendamento')
+            ->orderBy('an.created_at', 'desc')
+            ->get();
+
+        $data['date_format_datepiker'] = 'dd/mm/yyyy';
+
+        return view('notificacoes', $data);
     }
 }

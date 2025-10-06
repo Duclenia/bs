@@ -11,13 +11,13 @@
                         <table class="table">
                             <thead>
                                 <tr>
-                                    <th>Factura No</th>
-                                    <th>Valor</th>
-                                    <th>Data de recebimento</th>
-                                    <th>Forma de pagamento</th>
-                                    <th>Comprovativo</th>
-                                    <th>Status</th>
-                                    <th>{{ __('Note') }}</th>
+                                    <th width="15%">Factura Nº</th>
+                                    <th width="15%">Valor</th>
+                                    <th width="15%">Data de recebimento</th>
+                                    <th width="15%">Forma de pagamento</th>
+                                    <th width="15%">Comprovativo</th>
+                                    <th width="15%">Estado</th>
+
                                 </tr>
                             </thead>
                             <tbody>
@@ -25,7 +25,7 @@
                                     <tr>
                                         <td>{{ $history->factura_no }}</td>
                                         <td>
-                                            {{ round($history->amount) }}
+                                            {{ number_format($history->amount,2, ',', '.') }} AOA
                                         </td>
                                         <td>{{ date($date_format_laravel, strtotime($history->receiving_date)) }}</td>
                                         <td>{{ $history->payment_type }} @if ($history->payment_type == 'Cheque')
@@ -59,7 +59,7 @@
                                                     style="color: #f39c12;">Em análise</option>
                                             </select>
                                         </td>
-                                        <td>{{ $history->note }}</td>
+
                                     </tr>
                                 @empty
                                     <tr>

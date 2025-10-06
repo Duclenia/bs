@@ -275,7 +275,7 @@ function checkDayAppointmentsAdmin(date, cell) {
     var today = moment().startOf('day');
     var cellDate = moment(date).startOf('day');
     $.ajax({
-        url: '/bs/admin/get-day-appointments',
+        url: $('#get-day-appointments').val(),
         type: 'POST',
         data: {
             _token: token,
@@ -305,7 +305,7 @@ function checkDayAppointmentsAdmin(date, cell) {
 
 function showDayAppointmentsAdmin(selectedDate) {
     $.ajax({
-        url: '/bs/admin/get-day-appointments',
+        url: $('#get-day-appointments').val(),
         type: 'POST',
         data: {
             _token: token,
@@ -314,8 +314,8 @@ function showDayAppointmentsAdmin(selectedDate) {
         success: function (response) {
 
             var appointments = response.data;
-            var modalContent = '<div class="modal fade" id="dayAppointmentsModal" tabindex="-1" role="dialog">';
-            modalContent += '<div class="modal-dialog" role="document">';
+            var modalContent = '<div class="modal fade bd-example-modal-lg" id="dayAppointmentsModal" tabindex="-1" role="dialog">';
+            modalContent += '<div class="modal-dialog modal-lg" role="document">';
             modalContent += '<div class="modal-content">';
             modalContent += '<div class="modal-header">';
             modalContent += '<h4 class="modal-title">Agendamentos de ' + moment(selectedDate).format('DD/MM/YYYY') + '</h4>';
@@ -326,15 +326,31 @@ function showDayAppointmentsAdmin(selectedDate) {
             if (appointments.length > 0) {
                 modalContent += '<div class="table-responsive">';
                 modalContent += '<table class="table table-striped">';
-                modalContent += '<thead><tr><th>Cliente</th><th>Advogado</th><th>Hora</th><th>Telefone</th></tr></thead>';
+                modalContent += '<thead><tr><th>Cliente</th><th>Advogado</th><th>Hora</th><th>Estado da Agenda</th><th>Estado Pagamento</th></tr></thead>';
                 modalContent += '<tbody>';
 
                 appointments.forEach(function (appointment) {
+                    var statusAgenda = appointment.activo;
+                    if (statusAgenda === 'OPEN') {
+                        statusAgenda = 'Aberto';
+                    } else if (statusAgenda === 'PENDING') {
+                        statusAgenda = 'Pendente';
+                    } else if (statusAgenda === 'CANCEL BY CLIENT') {
+                        statusAgenda = 'Cancelado pelo cliente';
+                    } else if (statusAgenda === 'CANCEL BY ADVOCA') {
+                        statusAgenda = 'Cancelado pelo advogado';
+                    } else if (statusAgenda === 'TO FORWARD') {
+                        statusAgenda = 'Encaminhado para advogado';
+                    } else if (statusAgenda === 'SERVED') {
+                        statusAgenda = 'Atendido';
+                    }
+
                     modalContent += '<tr>';
                     modalContent += '<td>' + appointment.name + '</td>';
                     modalContent += '<td>' + appointment.advogado + '</td>';
                     modalContent += '<td>' + appointment.time + '</td>';
-                    modalContent += '<td>' + appointment.mobile + '</td>';
+                    modalContent += '<td>' + statusAgenda + '</td>';
+                    modalContent += '<td>' + appointment.status + '</td>';
                     modalContent += '</tr>';
                 });
 

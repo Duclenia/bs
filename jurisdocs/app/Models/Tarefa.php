@@ -31,6 +31,11 @@ class Tarefa extends Model
         return $this->belongsToMany(Admin::class, 'tarefa_membro', 'tarefa_id', 'membro_id');
     }
 
+    public function processo()
+    {
+        return $this->belongsTo(Processo::class, 'rel_id')->where('rel_type', 'processo');
+    }
+
 
     public function notificacao($membros, $tarefa)
     {

@@ -54,7 +54,7 @@
                  <option value="">--Seleccionar--</option>
                  @foreach ($areasconsultas as $list)
                      <option value="{{ $list->id }}">
-                         {{ $list->area_consulta }}
+                         {{ $list->vc_area }}
                      </option>
                  @endforeach
              </select>
@@ -74,7 +74,7 @@
                  <label class="discount_text">Seleccionar o Advogado
                      <er class="rest">*</er>
                  </label>
-                 <select class="form-control selct2-width-100" name="advogado_id" id="select_advogado">
+                 <select class="form-control selct2-width-100" name="advogado_id" id="new_select_advogado">
                      <option value="">Seleccionar Advogado</option>
                      @foreach ($advogado_list as $list)
                          <option value="{{ $list->id }}">
@@ -119,17 +119,7 @@
      </div>
  </div>
 
- @if (auth()->user()->user_type === 'SuperAdmin')
-     <div class="row">
-         <div class="col-md-6 form-group">
-             <label for="custo">Custo da Consulta *</label>
-             <input type="number" class="form-control" id="custo" name="custo" step="0.01"
-                 min="0" value="{{ old('custo') }}" placeholder="0.00">
-         </div>
-     </div>
- @endif
 
- <br>
  <div class="row">
      <div class="col-md-6 form-group">
          <label> Deseja enviar documentos antes da consulta?</label><br>
@@ -142,20 +132,5 @@
      <div class="col-md-6 form-group" id="documento-input" style="display: none;">
          <label for="documento">Selecione o Documento:</label>
          <input type="file" name="documento" class="form-control file">
-     </div>
- </div>
-
- <div class="row">
-     <div class="col-md-12 form-group">
-         <div class="form-check">
-             <input class="form-check-input" type="checkbox" name="it_termo" id="it_termo" value="1" required
-                 {{ old('it_termo') ? 'checked' : '' }}>
-             <label class="form-check-label" for="it_termo">
-                 Autorizo o tratamento dos meus dados e aceito os termos da política
-                 de privacidade.
-                 <a href="#" data-toggle="modal" data-target="#termosModal" style="color: #3f6fb3">Ver
-                     termos</a>
-             </label>
-         </div>
      </div>
  </div>

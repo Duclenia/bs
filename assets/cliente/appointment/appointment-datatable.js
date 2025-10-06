@@ -40,9 +40,11 @@ var DatatableRemoteAjaxDemo = function () {
             "columns": [{
                 "data": "id"
             },
-            { "data": "date" },
-            { "data": "time" },
+            { "data": "vc_entidade" },
+            { "data": "advogado" },
+            { "data": "data_time" },
             { "data": "is_active" },
+            { "data": "status_pagamento" },
             { "data": "action" }
             ],
             drawCallback: function () {

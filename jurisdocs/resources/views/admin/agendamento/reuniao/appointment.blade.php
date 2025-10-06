@@ -10,16 +10,7 @@
             <div class="title_left">
                 <h3>Agendamento de Reunião</h3>
             </div>
-            <div class="title_right">
-                <div class="form-group pull-right top_search">
-                    <a href="{{route('reuniao.relatorio')}}" class="btn btn-info" style="margin-right: 10px;">
-                        <i class="fa fa-file-pdf-o"></i> Relatório
-                    </a>
-                    @if(auth()->user()->can('appointment_add'))
-                        <a href="{{route('reuniao.create')}}" class="btn btn-primary">Agendar</a>
-                    @endif
-                </div>
-            </div>
+
         </div>
 
         <div class="clearfix"></div>
@@ -31,50 +22,49 @@
 
                     <div class="x_title">
                         <div class="row">
-                            <div class="col-md-3 form-group">
-                                <label for="date_from">De:</label>
-
-                                <input type="text" class="form-control dateFrom" id="date_from" autocomplete="off"
-                                    readonly="">
-
+                            <div class="col-md-2">
+                                @if (auth()->user()->can('appointment_add'))
+                                    <a href="{{ route('reuniao.create') }}" class="btn btn-primary">
+                                        <i class="fa fa-plus"></i> Agendar
+                                    </a>
+                                @endif
                             </div>
-
-                            <div class="col-md-3 form-group">
-                                <label for="date_to">At&eacute; :</label>
-
-                                <input type="text" class="form-control dateTo" id="date_to" autocomplete="off"
-                                    readonly="">
+                            <div class="col-md-10 text-right">
+                                <div class="form-inline pull-right">
+                                    <div class="form-group" style="margin-right: 10px;">
+                                        <label for="date_from" style="margin-right: 5px;">De:</label>
+                                        <input type="text" class="form-control dateFrom" id="date_from" autocomplete="off" readonly="" style="width: 120px;">
+                                    </div>
+                                    <div class="form-group" style="margin-right: 10px;">
+                                        <label for="date_to" style="margin-right: 5px;">Até:</label>
+                                        <input type="text" class="form-control dateTo" id="date_to" autocomplete="off" readonly="" style="width: 120px;">
+                                    </div>
+                                    <button class="btn btn-danger" type="button" id="btn_clear" name="btn_clear" style="margin-right: 5px;">
+                                        {{ __('Clear') }}
+                                    </button>
+                                    <button type="submit" id="search" class="btn btn-success">
+                                        <i class="fa fa-search"></i>&nbsp;{{ __('Search') }}
+                                    </button>
+                                </div>
                             </div>
-
-                            <ul class="nav navbar-left panel_toolbox">
-
-                                <br>
-                                &nbsp;&nbsp;&nbsp;
-                                <button class="btn btn-danger appointment-margin" type="button" id="btn_clear"
-                                    name="btn_clear">{{ __('Clear') }}
-                                </button>
-                                <button type="submit" id="search" class="btn btn-success appointment-margin"><i
-                                        class="fa fa-search"></i>&nbsp;{{ __('Search') }}
-                                </button>
-                            </ul>
-
                         </div>
+
                         <div class="clearfix"></div>
                     </div>
 
                     <div class="x_content">
 
-                        <table id="Appointmentdatatable" class="table appointment_table"
+                        <table id="Appointmentdatatable" class="table appointment_table text-center"
                             data-url="{{ route('appointmentReuniao.list') }}">
                             <thead>
                                 <tr>
-                                    <th>No</th>
-                                    <th width="20%">Cliente</th>
-                                    <th width="20%">Advogado</th>
-                                    <th width="20%">Data da reunião</th>
-                                    <th width="20%">Estado (Agendamento) </th>
-                                    <th width="20%">Estado (Pagamento)</th>
-                                    <th data-orderable="false">{{ __('Action') }}</th>
+                                    <th class="text-center">No</th>
+                                    <th class="text-center" width="15%">Cliente</th>
+                                    <th class="text-center" width="15%">Advogado</th>
+                                    <th class="text-center" width="20%">Data da Reunião</th>
+                                    <th class="text-center" width="25%">Estado (Agendamento) </th>
+                                    <th class="text-center" width="25%">Estado (Pagamento)</th>
+                                    <th class="text-center" data-orderable="false">{{ __('Action') }}</th>
                                 </tr>
                             </thead>
                         </table>
@@ -86,44 +76,94 @@
     </div>
     <div id="load-modal"></div>
 
-    <div class="modal fade" id="uploadModal" tabindex="-1" role="dialog">
+    <div class="modal fade" id="modal-common" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content" id="show_modal">
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="forwardModal" tabindex="-1" role="dialog">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Upload de Comprovativo</h5>
+                    <h5 class="modal-title">Encaminhar para Outro Advogado</h5>
                     <button type="button" class="close" data-dismiss="modal">
                         <span>&times;</span>
                     </button>
                 </div>
                 <div class="modal-body">
-                    <form id="uploadForm" enctype="multipart/form-data">
-                        <input type="hidden" id="uploadConsultaId" name="agendamento_id">
+                    <form>
+                        <input type="hidden" id="consultaId">
                         <div class="form-group">
-                            <label>Comprovativo (PDF) <span class="text-danger">*</span></label>
-                            <input type="file" class="form-control" id="comprovativo" name="comprovativo" accept=".pdf"
-                                required>
-                            <small class="text-muted">Apenas arquivos PDF são aceitos (máx. 10MB)</small>
+                            <label>Novo Advogado <span class="text-danger">*</span></label>
+                            <select class="form-control" id="novoAdvogado" required>
+                                <option value="">Selecionar Advogado</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Nova Data <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="novaData" readonly required>
+                        </div>
+                        <div class="form-group">
+                            <label>Novo Horário <span class="text-danger">*</span></label>
+                            <select class="form-control" id="novoHorario" required>
+                                <option value="">Selecionar horário</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Motivo do Encaminhamento</label>
+                            <textarea class="form-control" name="motivo" rows="3" placeholder="Descreva o motivo do encaminhamento..."></textarea>
                         </div>
                     </form>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-success" id="btnUploadComprovativo">Enviar
-                        Comprovativo</button>
+                    <button type="button" class="btn btn-success" id="btnConfirmarEncaminhamento">Confirmar
+                        Encaminhamento</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="modal fade" id="modal-common" tabindex="-1" role="dialog">
+    <div class="modal fade" id="rescheduleModal" tabindex="-1" role="dialog">
         <div class="modal-dialog" role="document">
-            <div class="modal-content" id="show_modal">
-
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Reagendar Reunião</h5>
+                    <button type="button" class="close" data-dismiss="modal">
+                        <span>&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form>
+                        <input type="hidden" id="rescheduleAgendaId">
+                        <input type="hidden" id="rescheduleAdvogado">
+                        <input type="hidden" id="rescheduleStatus">
+                        <div class="form-group">
+                            <label>Advogado</label>
+                            <input type="text" class="form-control" id="rescheduleAdvogadoNome" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label>Nova Data <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="rescheduleData" readonly required>
+                        </div>
+                        <div class="form-group">
+                            <label>Novo Horário <span class="text-danger">*</span></label>
+                            <select class="form-control" id="rescheduleHorario" required>
+                                <option value="">Selecionar horário</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-success" id="btnConfirmarReagendamento">Confirmar
+                        Reagendamento</button>
+                </div>
             </div>
         </div>
     </div>
-
-
 
     <input type="hidden" name="token-value" id="token-value" value="{{ csrf_token() }}">
     <input type="hidden" name="date_format_datepiker" id="date_format_datepiker" value="{{ $date_format_datepiker }}">
@@ -146,7 +186,8 @@
             availableTimes: '{{ route('horario_advogado.availableTimesByAdvogado', ['advogado_id' => '__ADVOGADO__', 'date' => '__DATA__']) }}',
             encaminhar: '{{ route('agenda.encaminhar') }}',
             uploadComprovativo: '{{ route('agenda.uploadComprovativo') }}',
-
+            agendaDetails: '{{ url('admin/agenda') }}',
+            reagendar: '{{ url('admin/agenda/reagendar') }}'
         };
     </script>
 

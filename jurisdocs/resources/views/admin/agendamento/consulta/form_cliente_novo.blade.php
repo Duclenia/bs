@@ -14,30 +14,28 @@
     </div>
 
     <div class="col-md-6 form-group">
-         <div class="col-md-6 form-group">
-         @if (!empty($areasconsultas))
-             <label class="discount_text">Seleccionar a Área do Direito
-                 <er class="rest">*</er>
-             </label>
-             <select class="form-control select2" id="areas_direito" name="vc_area" required>
-                 <option value="">--Seleccionar--</option>
-                 @foreach ($areasconsultas as $list)
-                     <option value="{{ $list->id }}">
-                         {{ $list->area_consulta }}
-                     </option>
-                 @endforeach
-             </select>
-         @endif
-     </div>
-
-    </div>
-
-    <div class="col-md-6 form-group" id="vc_area_outro" style="display: none;">
-        <label for="outra_area_direito">Especifique a outra área do Direito:</label>
-        <input type="text" class="form-control" name="vc_area_outro">
+        @if (!empty($areasconsultas))
+            <label class="discount_text">Seleccionar a Área do Direito
+                <er class="rest">*</er>
+            </label>
+            <select class="form-control select2" id="areas_direito" name="vc_area" required>
+                <option value="">--Seleccionar--</option>
+                @foreach ($areasconsultas as $list)
+                    <option value="{{ $list->id }}">
+                        {{ $list->vc_area }}
+                    </option>
+                @endforeach
+            </select>
+        @endif
     </div>
 
 </div>
+
+<div class="col-md-6 form-group" id="vc_area_outro" style="display: none;">
+    <label for="outra_area_direito">Especifique a outra área do Direito:</label>
+    <input type="text" class="form-control" name="vc_area_outro">
+</div>
+
 <div class="row">
     <div class="col-md-6">
         <div class="form-group">
@@ -45,7 +43,7 @@
                 <label class="discount_text">Seleccionar o Advogado
                     <er class="rest">*</er>
                 </label>
-                <select class="form-control selct2-width-100" name="advogado_id" id="select_advogado_exist">
+                <select class="form-control selct2-width-100" name="advogado_id" id="existing_select_advogado">
                     <option value="">Seleccionar Advogado</option>
                     @foreach ($advogado_list as $list)
                         <option value="{{ $list->id }}">
@@ -56,14 +54,6 @@
             @endif
         </div>
     </div>
-
-    @if (auth()->user()->user_type === 'SuperAdmin')
-        <div class="col-md-6 form-group">
-            <label for="custo">Custo da Consulta *</label>
-            <input type="number" class="form-control" id="custo" name="custo" step="0.01" min="0"
-                value="{{ old('custo') }}" placeholder="0.00">
-        </div>
-    @endif
 
 </div>
 
@@ -117,20 +107,5 @@
     <div class="col-md-6 form-group" id="documento-input" style="display: none;">
         <label for="documento">Selecione o Documento:</label>
         <input type="file" name="vc_doc" class="form-control file">
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-md-12 form-group">
-        <div class="form-check">
-            <input class="form-check-input" type="checkbox" name="it_termo" id="it_termo" value="1" required
-                {{ old('it_termo') ? 'checked' : '' }}>
-            <label class="form-check-label" for="it_termo">
-                Autorizo o tratamento dos meus dados e aceito os termos da política
-                de privacidade.
-                <a href="#" data-toggle="modal" data-target="#termosModal" style="color: #3f6fb3">Ver
-                    termos</a>
-            </label>
-        </div>
     </div>
 </div>

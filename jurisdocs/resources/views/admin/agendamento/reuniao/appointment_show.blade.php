@@ -274,7 +274,7 @@
             <!-- Ações -->
             <div class="x_panel">
                 <div class="x_title">
-                    <h2><i class="fa fa-cogs"></i> Ações</h2>
+                    <h2><i class="fa fa-cogs"></i> Acções</h2>
                     <div class="clearfix"></div>
                 </div>
                 <div class="x_content">
@@ -309,7 +309,7 @@
             e.preventDefault();
             const nota = document.getElementById('notaText').value.trim();
             if (nota) {
-                fetch('{{ route('reuniao.addNota', $appointment->id) }}', {
+                fetch('{{ route('reuniao.addNota', $appointment->id_agenda) }}', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -332,7 +332,7 @@
         });
 
         function loadTarefas() {
-            fetch('{{ route('reuniao.getTarefas', $appointment->id) }}')
+            fetch('{{ route('reuniao.getTarefas', $appointment->id_agenda) }}')
                 .then(response => response.json())
                 .then(data => {
                     const tbody = document.getElementById('tarefasTableBody');
@@ -356,7 +356,7 @@
         }
 
         function loadNotas() {
-            fetch('{{ route('reuniao.getNotas', $appointment->id) }}')
+            fetch('{{ route('reuniao.getNotas', $appointment->id_agenda) }}')
                 .then(response => response.json())
                 .then(data => {
                     const notasList = document.getElementById('notasList');

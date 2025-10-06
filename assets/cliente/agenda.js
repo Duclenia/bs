@@ -95,7 +95,7 @@ function checkDayAppointments(date, cell) {
     }
 
     $.ajax({
-        url: '/bs/cliente/get-day-appointmentsCliente',
+        url: $('#get-day-appointmentsCliente').val(),
         type: 'POST',
         data: {
             _token: token,
@@ -124,7 +124,7 @@ function checkDayAppointments(date, cell) {
 
 function showDayAppointments(selectedDate) {
     $.ajax({
-        url: '/bs/cliente/get-day-appointmentsCliente',
+        url: $('#get-day-appointmentsCliente').val(),
         type: 'POST',
         data: {
             _token: token,

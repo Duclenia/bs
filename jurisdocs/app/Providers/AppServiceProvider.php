@@ -51,7 +51,7 @@ class AppServiceProvider extends ServiceProvider
                 date_default_timezone_set($timezone);
             }
         } catch (\Exception $e) {
-            
+
         }
     }
 
@@ -62,14 +62,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        
+
         $languages = Language::select('iso', 'name')->where('active', true)->orderBy('name', 'asc')->get();
-        
-        
+
+
         view()->share([
-            'languages' => $languages   
+            'languages' => $languages
         ]);
-        
+
         view()->composer('*', function($view)
         {
 
@@ -92,8 +92,7 @@ class AppServiceProvider extends ServiceProvider
 
             $data['image_logo'] = ConfiguracaoGeral::findOrfail(1)->first();
 
-            $data['notificacoes'] = auth()->user()->unreadNotifications ?? [];
-
+            $data['notificacoes'] = auth()->user() ? auth()->user()->notificacoes_count : 0;
 
             $view->with($data);
         });
