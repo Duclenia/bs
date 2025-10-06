@@ -665,11 +665,32 @@
 @endsection
 
 @push('js')
-    <script src="{{ asset('assets/js/appointment/get-days-advogado.js') }}"></script>
-    <script src="{{ asset('assets/admin/appointment/appointment.js') }}"></script>
-    <script src="{{ asset('assets/js/masked-input/masked-input.min.js') }}"></script>
-    <script src="{{ asset('assets/js/appointment/appointment-validation.js') }}"></script>
+    <!-- ✅ jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- ✅ Bootstrap -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- ✅ jQuery UI (necessário se usas $(...).datepicker) -->
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+
+    <!-- ✅ Flatpickr (opcional — se preferires usar este) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
+
+    <!-- ✅ Masked Input -->
+    <script src="{{asset('assets/plugins/input-mask/jquery.inputmask.date.extensions.js')}}"></script>
+<script src="{{asset('assets/plugins/input-mask/jquery.inputmask.extensions.js')}}"></script>
+
+    <script src="{{ asset('assets/js/masked-input/masked-input.min.js') }}"></script>
+
+    <!-- ✅ jQuery Validation -->
+    <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="{{ asset('assets/js/appointment/appointment-validation.js') }}"></script>
+    <!-- ✅ Teus scripts personalizados -->
+    <script src="{{ asset('assets/js/appointment/get-days-advogado.js') }}"></script>
+    <script src="{{ asset('assets/admin/appointment/appointment.js') }}"></script>
 @endpush
