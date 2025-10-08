@@ -295,7 +295,7 @@
                     value="{{ $date_format_datepiker }}">
 
 
-                    <input type="hidden" id="utils"
+                <input type="hidden" id="utils"
                     value="{{ asset('assets/plugins/intl-tel-input/js/utils.js') }}">
 
                 <input type="hidden" name="token-value" id="token-value" value="{{ csrf_token() }}">
@@ -389,13 +389,13 @@
                                 $('.estado_civil').show();
 
                                 $('.documento').show();
-                            $('#documento').prop('required', true);
+                                $('#documento').prop('required', true);
 
-                            $('.ndi').show();
-                            $('#ndi').prop('required', true);
+                                $('.ndi').show();
+                                $('#ndi').prop('required', true);
 
-                            $('.ddvdoc').show();
-
+                                $('.ddvdoc').show();
+                            });
                             @if (old('estado_civil') == 'C')
                                 $('.regime_casamento').show();
                             @else
@@ -417,6 +417,8 @@
                         <script>
                             $('#lb_nif').html('Nº de Identificação Fiscal');
                             $('#nif').prop('required', false);
+
+
                         </script>
                     @endif
 

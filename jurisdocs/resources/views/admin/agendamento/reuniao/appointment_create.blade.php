@@ -437,6 +437,8 @@
 
             function getActiveContext() {
                 if (newClientRadio.checked) {
+                    console.log('Cliente novo ativo');
+
                     if (newClientStep3.style.display !== 'none') return newClientStep3;
                     if (newClientStep2.style.display !== 'none') return newClientStep2;
                     return newClientStep1;
@@ -461,8 +463,15 @@
                 if (step3Indicator) step3Indicator.className = 'step-item';
 
                 if (stepNumber === 1) {
+                    console.log('Navegando para step 1');
                     newClientStep1.classList.add('show');
                     if (step1Indicator) step1Indicator.className = 'step-item step-active';
+                    // Reinicializar validações do formulário de cliente
+                    setTimeout(() => {
+                        if (typeof FormControlsClient !== 'undefined' && FormControlsClient.init) {
+                            FormControlsClient.init();
+                        }
+                    }, 100);
                 } else if (stepNumber === 2) {
                     newClientStep2.classList.add('show');
                     if (step1Indicator) step1Indicator.className = 'step-item step-completed';
@@ -483,9 +492,7 @@
 
             // Controlar botões de salvar baseado nos termos
             function toggleSaveButtons() {
-
                 const newTermsChecked = document.getElementById('new_it_termo')?.checked || false;
-
                 const existingTermsChecked = document.getElementById('existing_it_termo')?.checked || false;
 
                 if (btnSubmitExisting) {
@@ -526,6 +533,13 @@
                     if (step1Indicator) step1Indicator.className = 'step-item step-active';
                     if (step2Indicator) step2Indicator.className = 'step-item';
                     if (step3Indicator) step3Indicator.className = 'step-item';
+
+                    // Reinicializar validações do formulário de cliente
+                    setTimeout(() => {
+                        if (typeof FormControlsClient !== 'undefined' && FormControlsClient.init) {
+                            FormControlsClient.init();
+                        }
+                    }, 100);
                 } else {
                     stepsIndicator.style.display = 'none';
                     stepsIndicatorExisting.style.display = 'flex';
@@ -665,32 +679,13 @@
 @endsection
 
 @push('js')
-    <!-- ✅ jQuery -->
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
-    <!-- ✅ Bootstrap -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
-
-    <!-- ✅ jQuery UI (necessário se usas $(...).datepicker) -->
-    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
-    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
-
-    <!-- ✅ Flatpickr (opcional — se preferires usar este) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
-
-    <!-- ✅ Masked Input -->
-    <script src="{{asset('assets/plugins/input-mask/jquery.inputmask.date.extensions.js')}}"></script>
-<script src="{{asset('assets/plugins/input-mask/jquery.inputmask.extensions.js')}}"></script>
-
     <script src="{{ asset('assets/js/masked-input/masked-input.min.js') }}"></script>
-
-    <!-- ✅ jQuery Validation -->
     <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script src="{{ asset('assets/js/appointment/appointment-validation.js') }}"></script>
-    <!-- ✅ Teus scripts personalizados -->
     <script src="{{ asset('assets/js/appointment/get-days-advogado.js') }}"></script>
     <script src="{{ asset('assets/admin/appointment/appointment.js') }}"></script>
 @endpush

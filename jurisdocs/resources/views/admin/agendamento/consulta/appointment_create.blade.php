@@ -244,7 +244,7 @@
 
                                 <!-- Cliente Existente - Etapa 2: Pagamento -->
                                 <div class="row exists" id="existing-client-step2" style="display: none;">
-                                    @include('admin.agendamento.consulta.pagamento')
+                                    @include('admin.agendamento.reuniao.pagamento_existe')
 
                                     <div class="row">
                                         <div class="col-md-12">
@@ -405,540 +405,265 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-                    const newClientRadio = document.getElementById('test5');
-                    const existingClientRadio = document.getElementById('test4');
-                    const stepsIndicator = document.getElementById('steps-indicator');
-                    const stepsIndicatorExisting = document.getElementById('steps-indicator-existing');
-                    const existingClientStep1 = document.getElementById('existing-client-step1');
-                    const existingClientStep2 = document.getElementById('existing-client-step2');
+            const newClientRadio = document.getElementById('test5');
+            const existingClientRadio = document.getElementById('test4');
+            const stepsIndicator = document.getElementById('steps-indicator');
+            const stepsIndicatorExisting = document.getElementById('steps-indicator-existing');
+            const existingClientStep1 = document.getElementById('existing-client-step1');
+            const existingClientStep2 = document.getElementById('existing-client-step2');
 
-                    const newClientStep1 = document.getElementById('new-client-step1');
-                    const newClientStep2 = document.getElementById('new-client-step2');
-                    const newClientStep3 = document.getElementById('new-client-step3');
-                    const nextToStep2Btn = document.getElementById('next-to-step2');
-                    const nextToStep3Btn = document.getElementById('next-to-step3');
-                    const backToStep1Btn = document.getElementById('back-to-step1');
-                    const backToStep2Btn = document.getElementById('back-to-step2');
-                    const existingNextToStep2Btn = document.getElementById('existing-next-to-step2');
-                    const existingBackToStep1Btn = document.getElementById('existing-back-to-step1');
-                    const existingButtons = document.querySelector('.exists-buttons');
+            const newClientStep1 = document.getElementById('new-client-step1');
+            const newClientStep2 = document.getElementById('new-client-step2');
+            const newClientStep3 = document.getElementById('new-client-step3');
+            const nextToStep2Btn = document.getElementById('next-to-step2');
+            const nextToStep3Btn = document.getElementById('next-to-step3');
+            const backToStep1Btn = document.getElementById('back-to-step1');
+            const backToStep2Btn = document.getElementById('back-to-step2');
+            const existingNextToStep2Btn = document.getElementById('existing-next-to-step2');
+            const existingBackToStep1Btn = document.getElementById('existing-back-to-step1');
+            const existingButtons = document.querySelector('.exists-buttons');
 
-                    // Indicadores para cliente existente
-                    const step1ExistingIndicator = document.getElementById('step-1-existing-indicator');
-                    const step2ExistingIndicator = document.getElementById('step-2-existing-indicator');
-                    const btnSubmit = document.getElementById('btn_submit');
-                    const btnSubmitExisting = document.getElementById('btn_submit_existing');
+            // Indicadores para cliente existente
+            const step1ExistingIndicator = document.getElementById('step-1-existing-indicator');
+            const step2ExistingIndicator = document.getElementById('step-2-existing-indicator');
+            const btnSubmit = document.getElementById('btn_submit');
+            const btnSubmitExisting = document.getElementById('btn_submit_existing');
 
+            // Indicadores de passos
+            const step1Indicator = document.getElementById('step-1-indicator');
+            const step2Indicator = document.getElementById('step-2-indicator');
+            const step3Indicator = document.getElementById('step-3-indicator');
 
-                    const step1Indicator = document.getElementById('step-1-indicator');
-                    const step2Indicator = document.getElementById('step-2-indicator');
-                    const step3Indicator = document.getElementById('step-3-indicator');
+            function getActiveContext() {
+                if (newClientRadio.checked) {
+                    if (newClientStep3.style.display !== 'none') return newClientStep3;
+                    if (newClientStep2.style.display !== 'none') return newClientStep2;
+                    return newClientStep1;
+                } else {
+                    if (existingClientStep2.style.display !== 'none') return existingClientStep2;
+                    return existingClientStep1;
+                }
+            }
 
-                    // Elementos do pagamento
-                    const formaPagamento = document.getElementById('forma_pagamento');
-                    const paymentDetails = document.getElementById('payment-details');
-                    const confirmarPagamento = document.getElementById('confirmar_pagamento');
-                    const valorConsulta = document.getElementById('valor_consulta');
+            function navigateToStep(stepNumber) {
+                if (!newClientRadio.checked) return;
 
-                    const radioSim = document.getElementById('radio-sim');
-                    const radioNao = document.getElementById('radio-nao');
-                    const documentoInput = document.getElementById('documento-input');
+                // Esconder todos os steps
+                newClientStep1.classList.remove('show');
+                newClientStep2.classList.remove('show');
+                newClientStep3.classList.remove('show');
 
-                    const selectArea = document.getElementById('areas_direito');
-                    const inputOutro = document.getElementById('vc_area_outro');
+                // Reset indicators
+                if (step1Indicator) step1Indicator.className = 'step-item';
+                if (step2Indicator) step2Indicator.className = 'step-item';
+                if (step3Indicator) step3Indicator.className = 'step-item';
 
-
-                    function getActiveContext() {
-                        if (newClientRadio.checked) {
-                            if (newClientStep3.style.display !== 'none') return newClientStep3;
-                            if (newClientStep2.style.display !== 'none') return newClientStep2;
-                            return newClientStep1;
-                        } else {
-                            if (existingClientStep2.style.display !== 'none') return existingClientStep2;
-                            return existingClientStep1;
+                if (stepNumber === 1) {
+                    newClientStep1.classList.add('show');
+                    if (step1Indicator) step1Indicator.className = 'step-item step-active';
+                    // Reinicializar validações do formulário de cliente
+                    setTimeout(() => {
+                        if (typeof FormControlsClient !== 'undefined' && FormControlsClient.init) {
+                            FormControlsClient.init();
                         }
+                    }, 100);
+                } else if (stepNumber === 2) {
+                    newClientStep2.classList.add('show');
+                    if (step1Indicator) step1Indicator.className = 'step-item step-completed';
+                    if (step2Indicator) step2Indicator.className = 'step-item step-active';
+                } else if (stepNumber === 3) {
+                    newClientStep3.classList.add('show');
+                    if (step1Indicator) step1Indicator.className = 'step-item step-completed';
+                    if (step2Indicator) step2Indicator.className = 'step-item step-completed';
+                    if (step3Indicator) step3Indicator.className = 'step-item step-active';
+                }
+
+                setTimeout(() => {
+                    setupTermsListeners();
+                }, 50);
+            }
+
+            // Controlar botões de salvar baseado nos termos
+            function toggleSaveButtons() {
+                const newTermsChecked = document.getElementById('new_it_termo')?.checked || false;
+                const existingTermsChecked = document.getElementById('existing_it_termo')?.checked || false;
+
+                if (btnSubmitExisting) {
+                    btnSubmitExisting.disabled = !newTermsChecked;
+                }
+
+                if (btnSubmit) {
+                    btnSubmit.disabled = !existingTermsChecked;
+                }
+            }
+
+            function setupTermsListeners() {
+                const newTermsCheckbox = document.getElementById('new_it_termo');
+                const existingTermsCheckbox = document.getElementById('existing_it_termo');
+
+                if (newTermsCheckbox) {
+                    newTermsCheckbox.addEventListener('change', toggleSaveButtons);
+                }
+
+                if (existingTermsCheckbox) {
+                    existingTermsCheckbox.addEventListener('change', toggleSaveButtons);
+                }
+            }
+
+            // Toggle entre tipos de cliente
+            function toggleClientType() {
+                // Esconder todos os elementos primeiro
+                document.querySelectorAll('.new, .exists').forEach(el => {
+                    el.classList.remove('show');
+                });
+
+                if (newClientRadio.checked) {
+                    stepsIndicator.style.display = 'flex';
+                    stepsIndicatorExisting.style.display = 'none';
+                    newClientStep1.classList.add('show');
+
+                    // Reset indicators to initial state
+                    if (step1Indicator) step1Indicator.className = 'step-item step-active';
+                    if (step2Indicator) step2Indicator.className = 'step-item';
+                    if (step3Indicator) step3Indicator.className = 'step-item';
+
+                    // Reinicializar validações do formulário de cliente
+                    setTimeout(() => {
+                        if (typeof FormControlsClient !== 'undefined' && FormControlsClient.init) {
+                            FormControlsClient.init();
+                        }
+                    }, 100);
+                } else {
+                    stepsIndicator.style.display = 'none';
+                    stepsIndicatorExisting.style.display = 'flex';
+                    existingClientStep1.classList.add('show');
+
+                    // Reset indicators for existing client
+                    if (step1ExistingIndicator) step1ExistingIndicator.className = 'step-item step-active';
+                    if (step2ExistingIndicator) step2ExistingIndicator.className = 'step-item';
+                }
+
+                // Reconfigurar após mudança
+                setTimeout(() => {
+                    setupTermsListeners();
+                }, 50);
+            }
+
+            // Função para navegar entre passos do cliente existente
+            function navigateExistingToStep(stepNumber) {
+                if (newClientRadio.checked) return;
+
+                // Esconder todos os steps
+                existingClientStep1.classList.remove('show');
+                existingClientStep2.classList.remove('show');
+
+                // Reset indicators
+                if (step1ExistingIndicator) step1ExistingIndicator.className = 'step-item';
+                if (step2ExistingIndicator) step2ExistingIndicator.className = 'step-item';
+
+                if (stepNumber === 1) {
+                    existingClientStep1.classList.add('show');
+                    if (step1ExistingIndicator) step1ExistingIndicator.className = 'step-item step-active';
+                } else if (stepNumber === 2) {
+                    existingClientStep2.classList.add('show');
+                    if (step1ExistingIndicator) step1ExistingIndicator.className = 'step-item step-completed';
+                    if (step2ExistingIndicator) step2ExistingIndicator.className = 'step-item step-active';
+                }
+
+                setTimeout(() => {
+                    setupTermsListeners();
+                }, 50);
+            }
+
+            // Event listeners para radio buttons
+            if (newClientRadio) newClientRadio.addEventListener('change', toggleClientType);
+            if (existingClientRadio) existingClientRadio.addEventListener('change', toggleClientType);
+
+            // Event listeners para os indicadores de passos
+            if (step1Indicator) {
+                step1Indicator.addEventListener('click', function() {
+                    if (newClientRadio.checked) {
+                        navigateToStep(1);
                     }
+                });
+                step1Indicator.style.cursor = 'pointer';
+            }
 
-
-
-                    // Função para encontrar elementos no contexto ativo
-                    function findActiveElements() {
-                        const context = getActiveContext();
-                        if (!context) return {};
-
-                        return {
-                            plataformaSelect: context.querySelector('select[id*="vc_plataforma"]'),
-                            linkInput: context.querySelector('input[id*="vc_link_acesso"]'),
-                            checkbox: context.querySelector('input[type="checkbox"][id*="it_termo"]'),
-                            dateInput: context.querySelector('input[type="text"][id*="data"]'),
-                            timeInput: context.querySelector('select[id*="hora"]'),
-                            selectArea: context.querySelector('select[id*="area"]'),
-                            inputOutro: context.querySelector('div[id*="outro"], .outro-field'),
-                            radioSim: context.querySelector(
-                                'input[type="radio"][value*="Sim"], input[type="radio"][id*="sim"]'),
-                            radioNao: context.querySelector(
-                                'input[type="radio"][value*="Não"], input[type="radio"][value*="Nao"], input[type="radio"][id*="nao"]'
-                            ),
-
-                            documentoInput: context.querySelector('div[id*="documento"], .documento-field'),
-                            valorConsulta: context.querySelector('#custo'),
-                            formaPagamento: context.querySelector('#forma_pagamento'),
-                            confirmarPagamento: context.querySelector('#confirmar_pagamento'),
-                            referenciaInput: context.querySelector('#referencia_pagamento'),
-                            comprovativoInput: context.querySelector('#comprovativo'),
-                            context: context
-                        };
+            if (step2Indicator) {
+                step2Indicator.addEventListener('click', function() {
+                    if (newClientRadio.checked) {
+                        navigateToStep(2);
                     }
+                });
+                step2Indicator.style.cursor = 'pointer';
+            }
 
-                    // Função para navegar para um passo específico
-                    function navigateToStep(stepNumber) {
-                        if (!newClientRadio.checked) return;
-
-                        // Esconder todos os steps
-                        newClientStep1.classList.remove('show');
-                        newClientStep2.classList.remove('show');
-                        newClientStep3.classList.remove('show');
-
-                        // Reset indicators
-                        if (step1Indicator) step1Indicator.className = 'step-item';
-                        if (step2Indicator) step2Indicator.className = 'step-item';
-                        if (step3Indicator) step3Indicator.className = 'step-item';
-
-                        if (stepNumber === 1) {
-                            newClientStep1.classList.add('show');
-                            if (step1Indicator) step1Indicator.className = 'step-item step-active';
-                        } else if (stepNumber === 2) {
-                            newClientStep2.classList.add('show');
-                            if (step1Indicator) step1Indicator.className = 'step-item step-completed';
-                            if (step2Indicator) step2Indicator.className = 'step-item step-active';
-                        } else if (stepNumber === 3) {
-                            newClientStep3.classList.add('show');
-                            if (step1Indicator) step1Indicator.className = 'step-item step-completed';
-                            if (step2Indicator) step2Indicator.className = 'step-item step-completed';
-                            if (step3Indicator) step3Indicator.className = 'step-item step-active';
-                        }
-
-                        setTimeout(() => {
-                            setupEventListeners();
-                            setupPaymentListeners();
-                            initializeDateTimePickers();
-                        }, 50);
+            if (step3Indicator) {
+                step3Indicator.addEventListener('click', function() {
+                    if (newClientRadio.checked) {
+                        navigateToStep(3);
                     }
-
-                    // Toggle entre tipos de cliente
-                    function toggleClientType() {
-                        document.querySelectorAll('.new, .exists').forEach(el => {
-                            el.classList.remove('show');
-                        });
-
-                        if (newClientRadio.checked) {
-                            stepsIndicator.style.display = 'flex';
-                            stepsIndicatorExisting.style.display = 'none';
-                            newClientStep1.classList.add('show');
-
-                            // Reset indicators to initial state
-                            if (step1Indicator) step1Indicator.className = 'step-item step-active';
-                            if (step2Indicator) step2Indicator.className = 'step-item';
-                            if (step3Indicator) step3Indicator.className = 'step-item';
-                        } else {
-                            stepsIndicator.style.display = 'none';
-                            stepsIndicatorExisting.style.display = 'flex';
-                            existingClientStep1.classList.add('show');
-
-                            // Reset indicators for existing client
-                            if (step1ExistingIndicator) step1ExistingIndicator.className = 'step-item step-active';
-                            if (step2ExistingIndicator) step2ExistingIndicator.className = 'step-item';
-                        }
-
-                        // Reconfigurar após mudança
-                        setTimeout(() => {
-                            setupEventListeners();
-                            setupPaymentListeners();
-                            initializeDateTimePickers();
-                        }, 50);
-                    }
-
-                    function navigateExistingToStep(stepNumber) {
-                        if (newClientRadio.checked) return; // Só funciona para clientes existentes
-
-                        // Esconder todos os steps
-                        existingClientStep1.classList.remove('show');
-                        existingClientStep2.classList.remove('show');
-
-                        // Reset indicators
-                        if (step1ExistingIndicator) step1ExistingIndicator.className = 'step-item';
-                        if (step2ExistingIndicator) step2ExistingIndicator.className = 'step-item';
-
-                        if (stepNumber === 1) {
-                            existingClientStep1.classList.add('show');
-                            if (step1ExistingIndicator) step1ExistingIndicator.className = 'step-item step-active';
-                        } else if (stepNumber === 2) {
-                            existingClientStep2.classList.add('show');
-                            if (step1ExistingIndicator) step1ExistingIndicator.className = 'step-item step-completed';
-                            if (step2ExistingIndicator) step2ExistingIndicator.className = 'step-item step-active';
-                        }
-
-                        setTimeout(() => {
-                            setupEventListeners();
-                            setupPaymentListeners();
-                            initializeDateTimePickers();
-                        }, 50);
-                    }
-                    // Função para configurar listeners do pagamento
-                    function setupPaymentListeners() {
-                        if (formaPagamento) {
-                            formaPagamento.addEventListener('change', function() {
-                                if (this.value && this.value !== 'dinheiro') {
-                                    paymentDetails.style.display = 'block';
-                                    document.getElementById('referencia_pagamento').required = true;
-                                } else {
-                                    paymentDetails.style.display = 'none';
-                                    document.getElementById('referencia_pagamento').required = false;
-                                }
-                                updateSubmitButtons();
-                            });
-                        }
-
-
-                        if (valorConsulta) {
-                            valorConsulta.addEventListener('input', updateSubmitButtons);
-                        }
-                    }
-
-                    // Atualizar botões de submit
-                    function updateSubmitButtons() {
-                        let canSubmit = false;
-                        const isPaymentStep = (newClientRadio.checked && newClientStep3.classList.contains('show')) ||
-                            (!newClientRadio.checked && existingClientStep2.classList.contains('show'));
-
-                        if (isPaymentStep) {
-                            const {
-                                checkbox,
-                                dateInput,
-                                timeInput
-                            } = findActiveElements();
-
-                                const checkboxChecked = checkbox ? checkbox.checked : false;
-                                canSubmit = checkboxChecked;
-                            } else {
-                                canSubmit = false;
-                            }
-                            // Sempre atualizar o estado dos botões
-                            if (btnSubmit) {
-                                btnSubmit.disabled = !canSubmit;
-                            }
-                            if (btnSubmitExisting) {
-                                btnSubmitExisting.disabled = !canSubmit;
-                            }
-                        }
-
-                        // Gerar link da plataforma
-                        function handlePlatformChange() {
-                            const {
-                                plataformaSelect,
-                                linkInput
-                            } = findActiveElements();
-
-                            if (!plataformaSelect) return;
-
-
-                        }
-
-                        // Gerenciar campo "Outro" para área
-                        function handleAreaChange() {
-                            const {
-                                selectArea,
-                                inputOutro
-                            } = findActiveElements();
-
-                            if (!selectArea || !inputOutro) return;
-
-                            if (selectArea.value === 'Outro') {
-                                inputOutro.style.display = 'block';
-                                const input = inputOutro.querySelector('input');
-                                if (input) input.setAttribute('required', true);
-                            } else {
-                                inputOutro.style.display = 'none';
-                                const input = inputOutro.querySelector('input');
-                                if (input) {
-                                    input.removeAttribute('required');
-                                    input.value = '';
-                                }
-                            }
-                        }
-
-                        // Gerenciar campo de documento
-                        function handleDocumentoChange() {
-                            const {
-                                radioSim,
-                                radioNao,
-                                documentoInput
-                            } = findActiveElements();
-
-                            if (!documentoInput) return;
-
-                            if (radioSim && radioSim.checked) {
-                                documentoInput.style.display = 'block';
-                            } else if (radioNao && radioNao.checked) {
-                                documentoInput.style.display = 'none';
-                            }
-                        }
-
-                        // Configurar event listeners
-                        function setupEventListeners() {
-                            const {
-                                plataformaSelect,
-                                checkbox,
-                                dateInput,
-                                timeInput,
-                                selectArea,
-                                radioSim,
-                                radioNao
-                            } = findActiveElements();
-
-                            // Remover listeners antigos do documento inteiro (para evitar conflitos)
-                            document.querySelectorAll('select[id*="vc_plataforma"]').forEach(select => {
-                                select.removeEventListener('change', handlePlatformChange);
-                            });
-
-                            document.querySelectorAll('input[type="checkbox"][id*="it_termo"]').forEach(cb => {
-                                cb.removeEventListener('change', updateSubmitButtons);
-                            });
-
-                            document.querySelectorAll('input[id*="data"]').forEach(el => el.removeEventListener('change',
-                                updateSubmitButtons));
-
-                            document.querySelectorAll('input[id*="hora"]').forEach(el => el.removeEventListener('change',
-                                updateSubmitButtons));
-
-                            // Remover listeners dos novos campos
-                            document.querySelectorAll('select[id*="area"]').forEach(select => {
-                                select.removeEventListener('change', handleAreaChange);
-                            });
-
-                            document.querySelectorAll('input[type="radio"][value*="Sim"], input[type="radio"][id*="sim"]')
-                                .forEach(radio => {
-                                    radio.removeEventListener('change', handleDocumentoChange);
-                                });
-
-                            document.querySelectorAll(
-                                'input[type="radio"][value*="Não"], input[type="radio"][value*="Nao"], input[type="radio"][id*="nao"]'
-                            ).forEach(radio => {
-                                radio.removeEventListener('change', handleDocumentoChange);
-                            });
-                            document.querySelectorAll('input[id*="comprovativo"]').forEach(el => el.removeEventListener(
-                                'change',
-                                updateSubmitButtons));
-
-                            // Remover listeners de pagamento
-                            document.querySelectorAll('#valor_consulta').forEach(el => el.removeEventListener('input',
-                                updateSubmitButtons));
-                            document.querySelectorAll('#forma_pagamento').forEach(el => el.removeEventListener('change',
-                                updateSubmitButtons));
-
-                            document.querySelectorAll('#referencia_pagamento').forEach(el => el.removeEventListener('input',
-                                updateSubmitButtons));
-                            const {
-                                valorConsulta,
-                                formaPagamento,
-                                confirmarPagamento,
-                                referenciaInput
-                            } = findActiveElements();
-
-                            // Adicionar listeners apenas aos elementos ativos
-                            if (plataformaSelect) {
-                                plataformaSelect.addEventListener('change', handlePlatformChange);
-                            }
-
-                            if (checkbox) {
-                                checkbox.addEventListener('change', updateSubmitButtons);
-                            }
-
-                            if (dateInput) {
-                                dateInput.addEventListener('change', updateSubmitButtons);
-                                // Event específico do datepicker
-                                $(dateInput).on('changeDate', updateSubmitButtons);
-                            }
-
-                            if (timeInput) {
-                                timeInput.addEventListener('change', updateSubmitButtons);
-                                // Event específico do datetimepicker
-                                $(timeInput).on('dp.change', updateSubmitButtons);
-                            }
-
-                            // Novos event listeners para área
-                            if (selectArea) {
-                                selectArea.addEventListener('change', handleAreaChange);
-                            }
-
-                            // Novos event listeners para documento
-                            if (radioSim) {
-                                radioSim.addEventListener('change', handleDocumentoChange);
-                            }
-
-                            if (radioNao) {
-                                radioNao.addEventListener('change', handleDocumentoChange);
-                            }
-                            if (valorConsulta) {
-                                valorConsulta.addEventListener('input', updateSubmitButtons);
-                            }
-
-                            if (formaPagamento) {
-                                formaPagamento.addEventListener('change', updateSubmitButtons);
-                            }
-
-                            if (confirmarPagamento) {
-                                confirmarPagamento.addEventListener('change', updateSubmitButtons);
-                            }
-
-                            if (referenciaInput) {
-                                referenciaInput.addEventListener('input', updateSubmitButtons);
-                            }
-                            // Atualizar estado inicial
-                            updateSubmitButtons();
-                            handleAreaChange(); // Verificar estado inicial da área
-                            handleDocumentoChange(); // Verificar estado inicial do documento
-                        }
-
-                        // Função para inicializar date/time pickers
-                        function initializeDateTimePickers() {
-                            // Implementar inicialização dos pickers se necessário
-                            console.log('Inicializando date/time pickers');
-                        }
-
-                        // Função para gerenciar área (placeholder)
-                        function handleAreaChange() {
-                            // Implementar lógica da área se necessário
-                        }
-
-                        // Função para gerenciar documento (placeholder)
-                        function handleDocumentoChange() {
-                            // Implementar lógica do documento se necessário
-                        }
-
-                        // Event listeners para radio buttons
-                        if (newClientRadio) newClientRadio.addEventListener('change', toggleClientType);
-                        if (existingClientRadio) existingClientRadio.addEventListener('change', toggleClientType);
-
-                        if (step1Indicator) {
-                            step1Indicator.addEventListener('click', function() {
-                                if (newClientRadio.checked) {
-                                    navigateToStep(1);
-                                }
-                            });
-                            step1Indicator.style.cursor = 'pointer';
-                        }
-
-                        if (step2Indicator) {
-                            step2Indicator.addEventListener('click', function() {
-                                if (newClientRadio.checked) {
-                                    navigateToStep(2);
-                                }
-                            });
-                            step2Indicator.style.cursor = 'pointer';
-                        }
-
-                        if (step3Indicator) {
-                            step3Indicator.addEventListener('click', function() {
-                                if (newClientRadio.checked) {
-                                    navigateToStep(3);
-                                }
-                            });
-                            step3Indicator.style.cursor = 'pointer';
-                        }
-
-                        // Navegação entre steps
-                        if (nextToStep2Btn) {
-                            nextToStep2Btn.addEventListener('click', function() {
-                                navigateToStep(2);
-                            });
-                        }
-
-                        if (nextToStep3Btn) {
-                            nextToStep3Btn.addEventListener('click', function() {
-                                navigateToStep(3);
-                            });
-                        }
-
-                        if (backToStep1Btn) {
-                            backToStep1Btn.addEventListener('click', function() {
-                                navigateToStep(1);
-                            });
-                        }
-
-                        if (backToStep2Btn) {
-                            backToStep2Btn.addEventListener('click', function() {
-                                navigateToStep(2);
-                            });
-                        }
-
-                        // Navegação para cliente existente
-                        if (existingNextToStep2Btn) {
-                            existingNextToStep2Btn.addEventListener('click', function() {
-                                navigateExistingToStep(2);
-                            });
-                        }
-
-                        if (existingBackToStep1Btn) {
-                            existingBackToStep1Btn.addEventListener('click', function() {
-                                navigateExistingToStep(1);
-                            });
-                        }
-                        if (step1ExistingIndicator) {
-                            step1ExistingIndicator.addEventListener('click', function() {
-                                navigateExistingToStep(1);
-                            });
-                        }
-                        if (step2ExistingIndicator) {
-                            step2ExistingIndicator.addEventListener('click', function() {
-                                navigateExistingToStep(2);
-                            });
-                        }
-
-                        function formatCurrency(input) {
-                            let value = input.value.replace(/\D/g, '');
-                            if (value === '') {
-                                input.value = '';
-                                return;
-                            }
-
-                            // Converter para formato decimal
-                            let numericValue = parseFloat(value) / 100;
-
-                            // Formatar com 2 casas decimais e vírgula
-                            input.value = numericValue.toLocaleString('pt-AO', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2
-                            });
-                        }
-
-                        // Aplicar formatação ao campo custo
-                        const custoInput = document.getElementById('custo');
-                        if (custoInput) {
-                            custoInput.addEventListener('input', function() {
-                                formatCurrency(this);
-                            });
-
-                            custoInput.addEventListener('blur', function() {
-                                if (this.value && !this.value.includes(',')) {
-                                    this.value = parseFloat(this.value || 0).toLocaleString('pt-AO', {
-                                        minimumFractionDigits: 2,
-                                        maximumFractionDigits: 2
-                                    });
-                                }
-                            });
-                        }
-
-                        // Inicializar
-                        toggleClientType();
-
-                        // Mostrar indicadores inicialmente
-                        if (newClientRadio.checked) {
-                            stepsIndicator.style.display = 'flex';
-                        } else {
-                            stepsIndicatorExisting.style.display = 'flex';
-                        }
-                    });
+                });
+                step3Indicator.style.cursor = 'pointer';
+            }
+
+            // Navegação entre steps
+            if (nextToStep2Btn) {
+                nextToStep2Btn.addEventListener('click', function() {
+                    navigateToStep(2);
+                });
+            }
+
+            if (nextToStep3Btn) {
+                nextToStep3Btn.addEventListener('click', function() {
+                    navigateToStep(3);
+                });
+            }
+
+            if (backToStep1Btn) {
+                backToStep1Btn.addEventListener('click', function() {
+                    navigateToStep(1);
+                });
+            }
+
+            if (backToStep2Btn) {
+                backToStep2Btn.addEventListener('click', function() {
+                    navigateToStep(2);
+                });
+            }
+
+            // Navegação para cliente existente
+            if (existingNextToStep2Btn) {
+                existingNextToStep2Btn.addEventListener('click', function() {
+                    navigateExistingToStep(2);
+                });
+            }
+
+            if (existingBackToStep1Btn) {
+                existingBackToStep1Btn.addEventListener('click', function() {
+                    navigateExistingToStep(1);
+                });
+            }
+            if (step1ExistingIndicator) {
+                step1ExistingIndicator.addEventListener('click', function() {
+                    navigateExistingToStep(1);
+                });
+            }
+            if (step2ExistingIndicator) {
+                step2ExistingIndicator.addEventListener('click', function() {
+                    navigateExistingToStep(2);
+                });
+            }
+
+            toggleClientType();
+
+            // Controle dos botões usando delegação de eventos
+            document.addEventListener('change', function(e) {
+                if (e.target.id === 'new_it_termo' || e.target.id === 'existing_it_termo') {
+                    toggleSaveButtons();
+                }
+            });
+        });
     </script>
 
 @endsection
@@ -947,9 +672,10 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
-
+    <script src="{{ asset('assets/js/masked-input/masked-input.min.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="{{ asset('assets/js/appointment/appointment-validation.js') }}"></script>
     <script src="{{ asset('assets/js/appointment/get-days-advogado.js') }}"></script>
     <script src="{{ asset('assets/admin/appointment/appointment.js') }}"></script>
-    <script src="{{ asset('assets/js/masked-input/masked-input.min.js') }}"></script>
-    <script src="{{ asset('assets/js/appointment/appointment-validation.js') }}"></script>
 @endpush
