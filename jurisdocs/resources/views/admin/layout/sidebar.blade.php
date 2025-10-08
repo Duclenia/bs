@@ -28,6 +28,10 @@
                     </ul>
                 </li>
 
+                <li><a href="{{ route('cliente.dados.transferencia') }}"><i class="fa fa-bank"></i> Dados para Transferência</a></li>
+
+                <li><a href="{{ route('cliente.servicos') }}"><i class="fa fa-cogs"></i> Tabela de Emolumento</a></li>
+
                 <li><a href="{{ url('admin/facturaz/cliente') }}"><i class="fa fa-gavel"></i> {{ __('Invoice') }}</a>
                 </li>
             @endif
@@ -191,6 +195,10 @@
 
                         @can('general_setting_edit')
                             <li><a href="{{ url('admin/general-setting') }}">{{ __('General Setting') }}</a></li>
+                        @endcan
+
+                        @can('general_setting_edit')
+                            <li><a href="{{ route('admin.config-pagamento.index') }}">Configuração de Pagamento</a></li>
                         @endcan
 
                         @can('appointment_list')

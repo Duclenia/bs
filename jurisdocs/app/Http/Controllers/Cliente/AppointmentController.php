@@ -8,7 +8,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\{
     Cliente,
-    Agenda
+    Agenda,
+    Servico
 };
 use App\Helpers\LogActivity;
 use App\Http\Controllers\Cliente\AppointmentConsultaController;
@@ -56,25 +57,8 @@ class AppointmentController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function create()
-    {
-        $cliente = auth()->user()->cliente;
 
-        if ($cliente->activo == 'S')
-            return view('cliente.appointment.reuniao.appointment_create');
-        else
-            return back();
-    }
-    public function create_consulta()
-    {
-        $cliente = auth()->user()->cliente;
-
-        if ($cliente->activo == 'S')
-            return view('cliente.appointment.consulta.appointment_create');
-        else
-            return back();
-    }
-
+   
     /**
      * Store a newly created resource in storage.
      *

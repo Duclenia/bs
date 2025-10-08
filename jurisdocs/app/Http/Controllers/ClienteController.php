@@ -513,7 +513,7 @@ class ClienteController extends Controller
 
         $appointments = DB::table('agenda AS a')
             ->leftJoin('cliente AS ac', 'ac.id', '=', 'a.cliente_id')
-            ->leftJoin('agendamento_consultas AS acs', 'acs.agenda_id','=', 'a.id')
+            ->leftJoin('agendamento_consultas AS acs', 'acs.agenda_id', '=', 'a.id')
             ->leftJoin('agendamento_reuniaos AS ar', 'ar.agenda_id', '=', 'a.id')
             ->select(
                 'a.id',
@@ -533,7 +533,7 @@ class ClienteController extends Controller
         foreach ($appointments as $appointment) {
             $data[] = [
                 'time' => date('H:i', strtotime($appointment->app_time)),
-                'name' => ($appointment->tipo) ? $appointment->tipo: $appointment->motivo,
+                'name' => ($appointment->tipo) ? $appointment->tipo : $appointment->motivo,
                 'status' => $appointment->status,
 
             ];
@@ -544,5 +544,11 @@ class ClienteController extends Controller
             'data' => $data,
             'total' => count($data)
         ]);
+    }
+    
+    public function servicos()
+    {
+        $servicos = \App\Models\Servico::where('activo', 1)->get();
+        return view('cliente.servicos', compact('servicos'));
     }
 }

@@ -147,11 +147,11 @@ class FacturaController extends Controller
 
     public function updateStatusFatura($invoice_id, $status)
     {
-        if ($status == 'aprovado') {
+        if ($status == 'Aprovado') {
             $factura = Factura::findOrFail($invoice_id);
             $factura->status = 'pago';
         }
-        if ($status == 'rejeitado') {
+        if ($status == 'Rejeitado') {
             $factura = Factura::findOrFail($invoice_id);
             $factura->status = 'cancelado';
         } else {
@@ -885,6 +885,9 @@ class FacturaController extends Controller
             ->orderby('pr.id', 'DESC')
             ->select('pr.*', 'inv.factura_no', 'inv.id as factura_id')
             ->get();
+
+        $data['date_format_laravel'] = config('constants.DATE_FORMAT_LARAVEL', 'd/m/Y');
+
         $html = view('admin.factura.payment-history', $data)->render();
 
         return response()->json(['html' => $html], 200);

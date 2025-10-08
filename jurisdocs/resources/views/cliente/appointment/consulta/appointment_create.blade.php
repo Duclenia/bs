@@ -266,9 +266,13 @@
                         <div class="step-content" id="step-2">
                             <div class="row">
                                 <div class="col-md-6 form-group">
-                                    <label for="custo">Custo da Consulta<span class="text-danger">*</span></label>
-                                    <input type="number" class="form-control" id="custo" name="custo" step="0.01" min="0"
-                                        value="{{ old('custo') }}" placeholder="0.00" required>
+                                    <label for="new_custo">Custo da Consulta<span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" id="custo" name="custo"
+                                            value="{{ old('custo', isset($servico_consulta) ? number_format($servico_consulta->valor, 2, ',', ' ') : '') }}"
+                                            readonly>
+                                        <span class="input-group-addon">AOA</span>
+                                    </div>
                                 </div>
 
                                 <div class="col-md-6">
@@ -442,6 +446,11 @@
             const inputArea = document.getElementById('vc_area_outro');
             const formaPagamento = document.getElementById('forma_pagamento');
             const paymentDetails = document.getElementById('payment-details');
+            
+            // Debug: verificar se os elementos foram encontrados
+            console.log('formaPagamento:', formaPagamento);
+            console.log('paymentDetails:', paymentDetails);
+            console.log('referencia_pagamento:', document.getElementById('referencia_pagamento'));
 
             // Navegação entre passos
             nextToStep2Btn.addEventListener('click', function() {
@@ -487,12 +496,19 @@
 
             // Controle dos detalhes de pagamento
             formaPagamento.addEventListener('change', function() {
+                console.log('Forma de pagamento selecionada:', this.value);
                 if (this.value && this.value !== 'dinheiro') {
                     paymentDetails.style.display = 'block';
-                    document.getElementById('referencia_pagamento').required = true;
+                    const referenciaInput = document.getElementById('referencia_pagamento');
+                    if (referenciaInput) {
+                        referenciaInput.required = true;
+                    }
                 } else {
                     paymentDetails.style.display = 'none';
-                    document.getElementById('referencia_pagamento').required = false;
+                    const referenciaInput = document.getElementById('referencia_pagamento');
+                    if (referenciaInput) {
+                        referenciaInput.required = false;
+                    }
                 }
             });
         });

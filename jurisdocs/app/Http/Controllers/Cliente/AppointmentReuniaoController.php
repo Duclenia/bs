@@ -12,7 +12,7 @@ use App\Helpers\LogActivity;
 use App\Http\Controllers\Admin\ClienteController;
 use App\Traits\DatatablTrait;
 use App\Http\Controllers\Admin\{FacturaController, PagamentoController};
-use App\Models\{Factura, NotaAgenda, PaymentReceived};
+use App\Models\{Factura, NotaAgenda, PaymentReceived, Servico};
 use Illuminate\Support\Facades\DB;
 
 class AppointmentReuniaoController extends Controller
@@ -59,6 +59,7 @@ class AppointmentReuniaoController extends Controller
                 ->get();
 
             $data['advogado_selecionado'] = $advogadoCliente;
+            $data['servico_reuniao'] = Servico::where('nome', 'LIKE', '%Reunião%')->where('activo', 'S')->first();
 
             return view('cliente.appointment.reuniao.appointment_create', $data);
         } else
@@ -267,7 +268,7 @@ class AppointmentReuniaoController extends Controller
                 $nestedData['vc_entidade'] = htmlspecialchars($term->vc_entidade);
                 $nestedData['status_pagamento'] = $term->status_pagamento;
 
-                $paymentApproved = $term->status_pagamento === 'aprovado';
+                $paymentApproved = $term->status_pagamento === 'Aprovado';
 
 
                 $actions = [
@@ -276,16 +277,8 @@ class AppointmentReuniaoController extends Controller
                 ];
 
                 if ($paymentApproved && $term->factura_id) {
-                    // Se pagamento aprovado, mostrar factura
                     $actions['view_factura'] = url('admin/create-Invoice-view-detail/' . encrypt($term->factura_id) . '/view');
                     $actions['download_factura'] = url('admin/create-Invoice-view-detail/' . encrypt($term->factura_id) . '/print');
-                } else if ($term->factura_id) {
-                    // Se pagamento não aprovado, mostrar histórico de pagamento
-                    $actions['payment_histroy_modal'] = collect([
-                        'id' => $term->factura_id,
-                        'action' => url('admin/show_payment_history/' . encrypt($term->factura_id)),
-                        'target' => '#clientPaymenthistroymodal'
-                    ]);
                 }
 
                 $nestedData['action'] = $this->action($actions);
@@ -367,7 +360,7 @@ class AppointmentReuniaoController extends Controller
         $facturaRequest = new Request($facturaData);
         $factura = $this->factura->storeFactura($facturaRequest);
 
-        if ($factura && $request->comprovativo) {
+        if ($factura) {
             return $this->pagamento->registarPagamento($request, $factura->cliente_id, $factura->id);
         }
     }

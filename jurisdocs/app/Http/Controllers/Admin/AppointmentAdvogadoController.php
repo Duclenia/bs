@@ -36,7 +36,7 @@ class AppointmentAdvogadoController extends Controller
             ->leftJoin('factura AS f', 'f.agenda_id', '=', 'a.id')
             ->leftJoin('payment_receiveds AS pr', 'pr.factura_id', '=', 'f.id')
             ->where('a.advogado_id', $advogadoId)
-            ->where('pr.status', 'aprovado')
+            ->where('pr.status', 'Aprovado')
             ->count();
 
         $limit = $request->input('length');
@@ -67,7 +67,7 @@ class AppointmentAdvogadoController extends Controller
                 DB::raw('CASE WHEN ar.id IS NOT NULL THEN "Reunião" ELSE "Consulta" END as tipo_agendamento')
             )
             ->where('a.advogado_id', $advogadoId)
-            ->where('pr.status', 'aprovado')
+            ->where('pr.status', 'Aprovado')
             ->when($request->input('appoint_date_from'), function ($query, $item) {
                 $item = LogActivity::commonDateFromat($item);
                 return $query->whereDate('a.data', '>=', date('Y-m-d', strtotime($item)));
@@ -95,7 +95,7 @@ class AppointmentAdvogadoController extends Controller
             ->leftJoin('factura AS f', 'f.agenda_id', '=', 'a.id')
             ->leftJoin('payment_receiveds AS pr', 'pr.factura_id', '=', 'f.id')
             ->where('a.advogado_id', $advogadoId)
-            ->where('pr.status', 'aprovado')
+            ->where('pr.status', 'Aprovado')
             ->when($request->input('appoint_date_from'), function ($query, $item) {
                 $item = LogActivity::commonDateFromat($item);
                 return $query->whereDate('a.data', '>=', date('Y-m-d', strtotime($item)));

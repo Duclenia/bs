@@ -1,5 +1,3 @@
-
-
 @if (auth()->user()->user_type === 'SuperAdmin')
     <div class="col-md-6 form-group">
         <label for="new_custo">Custo da Reunião<span class="text-danger">*</span></label>

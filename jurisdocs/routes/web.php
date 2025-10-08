@@ -87,8 +87,10 @@ Route::group(['prefix' => 'cliente', 'as' => 'cliente.'], function () {
     Route::post('client_case_list', 'ClienteController@client_case_list')->name('client.case_view.list');
     Route::get('/ajaxCalander', 'ClienteController@ajaxCalander');
     Route::post('get-day-appointmentsCliente', 'ClienteController@getDayAppointments')->name('get-day-appointmentsCliente');
+    Route::get('dados-transferencia', 'Admin\ConfigPagamentoController@clienteIndex')->name('dados.transferencia');
 
     Route::post('agendar', 'ClienteController@agendar');
+    Route::get('servicos', 'ClienteController@servicos')->name('servicos');
     Route::get('change/password', 'Admin\PerfilController@change_pass')->name('alterar.palavra.passe')->middleware('auth');
 
 
@@ -114,6 +116,7 @@ Route::group(['prefix' => 'cliente', 'as' => 'cliente.'], function () {
         Route::get('consulta/{id}/get-tarefas', 'AppointmentConsultaController@getTarefasConsulta')->name('consulta.getTarefas');
 
         Route::post('getMobileno', 'AppointmentController@getMobileno')->name('getMobileno');
+
     });
 });
 
@@ -413,4 +416,7 @@ Route::group(['prefix' => 'admin', 'namespace' => 'Admin', 'middleware' => ['aut
     Route::resource('servico', 'ServicoController');
     Route::post('service/data-list', 'ServicoController@serviceList')->name('service.list');
     Route::post('service/status', 'ServicoController@changeStatus')->name('service.status');
+
+    //--------------------Configuração de Pagamento--------------------------------//
+    Route::resource('config-pagamento', 'ConfigPagamentoController', ['as' => 'admin']);
 });

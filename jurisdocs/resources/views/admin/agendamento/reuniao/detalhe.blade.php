@@ -285,11 +285,11 @@
                                                 <tr>
                                                     <th>Status do Pagamento:</th>
                                                     <td>
-                                                        @if ($appointment->status == 'aprovado')
+                                                        @if ($appointment->status == 'Aprovado')
                                                             <span class="badge badge-success">Aprovado</span>
-                                                        @elseif ($appointment->status == 'rejeitado')
+                                                        @elseif ($appointment->status == 'Rejeitado')
                                                             <span class="badge badge-danger">Rejeitado</span>
-                                                        @elseif ($appointment->status == 'em analise')
+                                                        @elseif ($appointment->status == 'Em análise')
                                                             <span class="badge badge-danger">Em análise</span>
 
                                                         @else

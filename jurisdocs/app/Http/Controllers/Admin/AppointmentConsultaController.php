@@ -88,8 +88,7 @@ class AppointmentConsultaController extends Controller
 
             $agendaReuniao = AgendamentoConsulta::create([
                 'vc_tipo' => $request->vc_tipo,
-                'vc_area' => $request->vc_area ? $request->vc_area : $request->vc_area_outro,
-             
+                'area_id' => $request->vc_area ? $request->vc_area : $request->vc_area_outro,
                 'agenda_id' => $a->id,
                 'it_termo' => $request->it_termo,
                 'it_envDocs' => $request->it_envDocs ? $request->it_envDocs : 0,
@@ -101,10 +100,15 @@ class AppointmentConsultaController extends Controller
             }
 
             if ($agendaReuniao && $request->custo > 0) {
-                return $this->processarPagamento($request, $agendaReuniao);
+               $pagamento=  $this->processarPagamento($request, $agendaReuniao);
+            }
+              if($pagamento){
+             return redirect()->route('consulta.index')->with('success', "Agendamento de consulta criado com sucesso.");
+
+            }else{
+                return back()->withErrors(['error' => 'Erro ao processar pagamento.']);
             }
 
-            return redirect()->route('consulta.index')->with('success', "Agendamento de consulta criado com sucesso.");
         } catch (\Exception $e) {
             DB::rollback();
             return back()->withErrors(['error' => 'Erro ao criar agendamento: ' . $e->getMessage()]);
@@ -303,7 +307,7 @@ class AppointmentConsultaController extends Controller
                 $nestedData['name'] = htmlspecialchars($clientName);
                 $nestedData['status_pagamento'] = $term->status_pagamento;
 
-                $paymentApproved = $term->status_pagamento === 'aprovado';
+                $paymentApproved = $term->status_pagamento === 'Aprovado';
 
                 if ($isEdit == "1") {
                     $actions = [
@@ -456,9 +460,10 @@ class AppointmentConsultaController extends Controller
         $facturaRequest = new Request($facturaData);
         $factura = $this->factura->storeFactura($facturaRequest);
 
-        if ($factura && $request->comprovativo) {
-            return $this->pagamento->registarPagamento($request, $factura->cliente_id, $factura->id);
+        if ($factura) {
+          return $this->pagamento->registarPagamento($request, $factura->cliente_id, $factura->id);
         }
+
     }
 
     private function criarTarefaConsulta($agenda, $agendaConsulta)
@@ -602,7 +607,7 @@ class AppointmentConsultaController extends Controller
             ->where('t.rel_type', 'consulta')
             ->where('t.rel_id', $id)
             ->select('t.*', 'p.nome as membro_nome', 'p.sobrenome as membro_sobre')
-        ->get();
+            ->get();
 
         return response()->json($tarefas);
     }

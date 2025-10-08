@@ -25,7 +25,7 @@
                                     <tr>
                                         <td>{{ $history->factura_no }}</td>
                                         <td>
-                                            {{ number_format($history->amount,2, ',', '.') }} AOA
+                                            {{ number_format($history->amount, 2, ',', '.') }} AOA
                                         </td>
                                         <td>{{ date($date_format_laravel, strtotime($history->receiving_date)) }}</td>
                                         <td>{{ $history->payment_type }} @if ($history->payment_type == 'Cheque')
@@ -38,6 +38,8 @@
                                                     target="_blank" class="btn btn-sm btn-success">
                                                     <i class="fa fa-file-pdf-o"></i> Ver Comprovativo
                                                 </a>
+                                            @elseif($history->reference_number)
+                                                {{ $history->reference_number }}
                                             @else
                                                 N/A
                                             @endif
@@ -45,17 +47,17 @@
                                         <td>
                                             <select name="status" class="appointment-select2" id="status"
                                                 onchange="change_status('{{ $history->id }}', getval(this), 'payment_receiveds')">
-                                                <option value="pendente"
-                                                    {{ ($history->status ?? 'pendente') == 'pendente' ? 'selected' : '' }}
+                                                <option value="Pendente"
+                                                    {{ ($history->status ?? 'Pendente') == 'Pendente' ? 'selected' : '' }}
                                                     style="color: #f39c12;">Pendente</option>
-                                                <option value="aprovado"
-                                                    {{ ($history->status ?? 'pendente') == 'aprovado' ? 'selected' : '' }}
+                                                <option value="Aprovado"
+                                                    {{ ($history->status ?? 'Pendente') == 'Aprovado' ? 'selected' : '' }}
                                                     style="color: #27ae60;">Confirmado</option>
-                                                <option value="rejeitado"
-                                                    {{ ($history->status ?? 'pendente') == 'rejeitado' ? 'selected' : '' }}
+                                                <option value="Rejeitado"
+                                                    {{ ($history->status ?? 'Pendente') == 'Rejeitado' ? 'selected' : '' }}
                                                     style="color: #e74c3c;">Rejeitado</option>
-                                                <option value="em analise"
-                                                    {{ ($history->status ?? 'pendente') == 'em analise' ? 'selected' : '' }}
+                                                <option value="Em análise"
+                                                    {{ ($history->status ?? 'Pendente') == 'Em análise' ? 'selected' : '' }}
                                                     style="color: #f39c12;">Em análise</option>
                                             </select>
                                         </td>

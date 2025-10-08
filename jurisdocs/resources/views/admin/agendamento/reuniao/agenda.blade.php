@@ -171,9 +171,9 @@
                                     <tr>
                                         <th>Status:</th>
                                         <td>
-                                            @if ($appointment->status == 'aprovado')
+                                            @if ($appointment->status == 'Aprovado')
                                                 <span class="px-2 py-1 bg-green-100 text-success">Aprovado</span>
-                                            @elseif ($appointment->status == 'rejeitado')
+                                            @elseif ($appointment->status == 'Rejeitado')
                                                 <span class=" text-danger">Rejeitado</span>
                                             @else
                                                 <span class=" text-warning">Pendente</span>

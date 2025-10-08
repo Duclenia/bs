@@ -202,7 +202,7 @@ class Controller extends BaseController
                 $statusTraduzido = $this->traduzirStatusAgenda($status);
                 $mensagem = "Status do agendamento alterado de {$this->traduzirStatusAgenda($statusAnterior)} para {$statusTraduzido}";
                 $titulo = "Status Alterado: {$statusTraduzido}";
-                if ($status == 'em analise' || $status == 'rejeitado' || $status == 'pendente') {
+                if ($status == 'Em análise' || $status == 'Rejeitado' || $status == 'pendente') {
                     $change_agenda = DB::table('agenda')->where('id', $agenda_id->id)->update(['activo' => 'PENDING']);
                     $emailPadrao = $this->criarCorpoEmailPadrao($id, $status, $statusAnterior);
                     AgendaNotificacao::criarNotificacao($id, 'status_alterado', $mensagem, $titulo, $emailPadrao);

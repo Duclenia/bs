@@ -673,6 +673,40 @@
                     toggleSaveButtons();
                 }
             });
+
+            // Formatação de moeda para campos de custo
+            function formatCurrency(input) {
+                let value = input.value.replace(/\D/g, '');
+                if (value === '') {
+                    input.value = '';
+                    return;
+                }
+
+                // Converter para formato com espaços e vírgula
+                let numericValue = parseInt(value);
+                let formatted = (numericValue / 100).toLocaleString('pt-AO', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).replace(/\./g, ' ');
+
+                input.value = formatted;
+            }
+
+            // Aplicar formatação aos campos de custo
+            const newCustoInput = document.getElementById('new_custo');
+            const existingCustoInput = document.getElementById('existing_custo');
+
+            if (newCustoInput) {
+                newCustoInput.addEventListener('input', function() {
+                    formatCurrency(this);
+                });
+            }
+
+            if (existingCustoInput) {
+                existingCustoInput.addEventListener('input', function() {
+                    formatCurrency(this);
+                });
+            }
         });
     </script>
 

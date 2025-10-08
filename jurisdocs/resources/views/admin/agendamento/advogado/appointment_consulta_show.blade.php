@@ -222,9 +222,9 @@
                                     <tr>
                                         <th>Status:</th>
                                         <td>
-                                            @if ($appointment->status == 'aprovado')
+                                            @if ($appointment->status == 'Aprovado')
                                                 <span class="badge badge-success">Aprovado</span>
-                                            @elseif ($appointment->status == 'rejeitado')
+                                            @elseif ($appointment->status == 'Rejeitado')
                                                 <span class="badge badge-danger">Rejeitado</span>
                                             @else
                                                 <span class="badge badge-warning">Pendente</span>

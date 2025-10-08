@@ -76,15 +76,15 @@ class PagamentoController extends Controller
             'reference_number' => $request->referencia_pagamento,
             'note' => $request->observacoes_pagamento,
             'comprovativo' => $pdf,
-            'status' => 'em análise',
+            'status' => 'Em análise',
             'payment_received_by' => auth()->user()->id,
 
         ]);
 
         if ($paymentReceived) {
-            return redirect()->back()->with('success', 'Agendamento criado com sucesso');
+            return true;
         } else {
-            Session::flash('error', 'Pagamento não registado.');
+            return false;
         }
     }
     public function show($id)

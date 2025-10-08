@@ -95,9 +95,16 @@ class AppointmentReuniaoController extends Controller
             }
 
             if ($agendaReuniao && $request->custo > 0) {
-                return $this->processarPagamento($request, $agendaReuniao);
+               $pagamento=  $this->processarPagamento($request, $agendaReuniao);
             }
-            return redirect()->route('reuniao.index')->with('success', "Agendamento de reunião criado com sucesso.");
+
+            if($pagamento){
+             return redirect()->route('reuniao.index')->with('success', "Agendamento de reunião criado com sucesso.");
+
+            }else{
+                return back()->withErrors(['error' => 'Erro ao processar pagamento.']);
+            }
+
         } catch (\Exception $e) {
             DB::rollback();
             return back()->withErrors(['error' => 'Erro ao criar agendamento: ' . $e->getMessage()]);
@@ -131,7 +138,7 @@ class AppointmentReuniaoController extends Controller
         $facturaRequest = new Request($facturaData);
         $factura = $this->factura->storeFactura($facturaRequest);
 
-        if ($factura && $request->comprovativo) {
+        if ($factura) {
             return $this->pagamento->registarPagamento($request, $factura->cliente_id, $factura->id);
         }
     }
@@ -322,7 +329,7 @@ class AppointmentReuniaoController extends Controller
                 $nestedData['vc_entidade'] = htmlspecialchars($term->vc_entidade);
                 $nestedData['status_pagamento'] = $term->status_pagamento;
 
-                $paymentApproved = $term->status_pagamento === 'aprovado';
+                $paymentApproved = $term->status_pagamento === 'Aprovado';
 
                 if ($isEdit == "1") {
                     $actions = [

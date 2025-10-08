@@ -9,12 +9,13 @@ use App\Http\Requests\StoreAppointment;
 use App\Http\Controllers\Controller;
 use App\Models\{Cliente, Agenda, Pais, Provincia, TipoDocumento, TipoPessoa};
 use App\Helpers\LogActivity;
+use App\Models\AgendaLog;
 use App\Http\Requests\StoreClient;
 use App\Notifications\ActivityNotification;
 use Illuminate\Support\Facades\Notification;
 use App\Traits\DatatablTrait;
 use App\Http\Controllers\Admin\{FacturaController, PagamentoController};
-use App\Models\{Factura, NotaAgenda, PaymentReceived};
+use App\Models\{Factura, NotaAgenda, PaymentReceived, Servico};
 use Gate;
 use DB;
 
@@ -78,6 +79,8 @@ class AppointmentConsultaController extends Controller
                 ->get();
 
             $data['advogado_selecionado'] = $advogadoCliente;
+            $data['servico_consulta'] = Servico::where('nome', 'LIKE', '%consulta%')->where('activo', 'S')->first();
+
             return view('cliente.appointment.consulta.appointment_create', $data);
         } else
             return back();
@@ -118,6 +121,13 @@ class AppointmentConsultaController extends Controller
                 $this->criarTarefaConsulta($a, $agendaConsulta);
             }
 
+            // Log da criação da consulta
+            $a->logActivity('CONSULTA_CRIADA', null, [
+                'tipo' => $request->vc_tipo,
+                'area' => $request->vc_area ?: $request->vc_area_outro,
+                'custo' => $request->custo
+            ]);
+
             if ($agendaConsulta && $request->custo > 0) {
                 return $this->processarPagamento($request, $agendaConsulta);
             }
@@ -134,14 +144,30 @@ class AppointmentConsultaController extends Controller
         $user = auth()->user();
         $cliente = $user->cliente;
 
-        $data['appointment'] = Agenda::join('agendamento_consultas AS ac', 'ac.agenda_id', '=', 'agenda.id')
+        $data['appointment'] = Agenda::join('agendamento_consultas AS ar', 'ar.agenda_id', '=', 'agenda.id')
+            ->leftJoin('area_consultas', 'area_consultas.id', '=', 'ar.area_id')
+            ->leftJoin('cliente AS cl', 'cl.id', '=', 'agenda.cliente_id')
             ->leftJoin('admin AS adm', 'adm.user_id', '=', 'agenda.advogado_id')
             ->leftJoin('pessoasingular AS ps', 'ps.id', '=', 'adm.pessoasingular_id')
-
+            ->leftJoin('factura as f', 'f.agenda_id', 'agenda.id')
+            ->leftJoin('payment_receiveds as pr', 'pr.factura_id', 'f.id')
             ->where('agenda.id', decrypt($id))
             ->where('agenda.cliente_id', $cliente->id)
-            ->select('agenda.*', 'ac.*', 'ps.*')
+            ->select(
+                'f.*',
+                'pr.*',
+                'agenda.*',
+                'ar.*',
+                'agenda.id as id_agenda',
+                'area_consultas.vc_area',
+                'cl.nome as cliente_nome',
+                'cl.sobrenome as cliente_sobrenome',
+                'cl.instituicao as cliente_instituicao',
+                'ps.nome as advogado_nome',
+                'ps.sobrenome as advogado_sobrenome'
+            )
             ->first();
+
 
         if (!$data['appointment']) {
             return back()->with('error', 'Consulta não encontrada.');
@@ -211,7 +237,7 @@ class AppointmentConsultaController extends Controller
                     ->orWhere('cl.nome', 'LIKE', "%{$search}%")
                     ->orWhere('cl.sobrenome', 'LIKE', "%{$search}%")
                     ->orWhere('cl.instituicao', 'LIKE', "%{$search}%")
-                    ->orWhere('ac.vc_area', 'LIKE', "%{$search}%")
+
                     ->orWhere('a.activo', 'LIKE', "%{$search}%");
             })
             ->offset($start)
@@ -233,8 +259,10 @@ class AppointmentConsultaController extends Controller
 
         $totalFiltered = DB::table('agenda AS a')
             ->leftJoin('cliente AS cl', 'cl.id', '=', 'a.cliente_id')
+
             ->Join('agendamento_consultas as ac', 'ac.agenda_id', '=', 'a.id')
-            ->select('ac.vc_area as vc_area', 'a.id AS id', 'a.activo AS status', 'a.telefone AS mobile', 'a.data AS date', 'a.nome AS name', 'a.nome AS appointment_name', 'cl.nome AS nome_cliente', 'cl.sobrenome AS sobrenome_cliente', 'cl.instituicao', 'cl.tipo AS tipo_cliente', 'a.cliente_id AS client_id', 'a.type As type', 'a.hora AS time')
+            ->leftJoin('area_consultas', 'area_consultas.id', '=', 'ac.area_id')
+            ->select('area_consultas.vc_area as vc_area', 'a.id AS id', 'a.activo AS status', 'a.telefone AS mobile', 'a.data AS date', 'a.nome AS name', 'a.nome AS appointment_name', 'cl.nome AS nome_cliente', 'cl.sobrenome AS sobrenome_cliente', 'cl.instituicao', 'cl.tipo AS tipo_cliente', 'a.cliente_id AS client_id', 'a.type As type', 'a.hora AS time')
             ->where('a.cliente_id', $cliente->id)
             ->when($request->input('appoint_date_from'), function ($query, $iterm) {
                 $iterm = LogActivity::commonDateFromat($iterm);
@@ -250,7 +278,7 @@ class AppointmentConsultaController extends Controller
                     ->orWhere('cl.nome', 'LIKE', "%{$search}%")
                     ->orWhere('cl.sobrenome', 'LIKE', "%{$search}%")
                     ->orWhere('cl.instituicao', 'LIKE', "%{$search}%")
-                    ->orWhere('ac.vc_area', 'LIKE', "%{$search}%")
+
                     ->orWhere('a.activo', 'LIKE', "%{$search}%");
             })
             ->offset($start)
@@ -300,21 +328,27 @@ class AppointmentConsultaController extends Controller
                 $nestedData['is_active'] = $statusText;
 
                 $nestedData['id'] = $term->id;
-                $nestedData['date'] = date(LogActivity::commonDateFromatType(), strtotime($term->date));
-                $nestedData['time'] = date('g:i a', strtotime($term->time));
-
-
-                $nestedData['mobile'] = htmlspecialchars($term->mobile);
+                $nestedData['name'] = htmlspecialchars($term->nome_advogado . ' ' . $term->apelido_advogado);
+                $nestedData['date_time'] = date(LogActivity::commonDateFromatType(), strtotime($term->data)) . ' ' . date('H:i', strtotime($term->hora));
+                $nestedData['advogado'] = htmlspecialchars($term->nome_advogado . ' ' . $term->apelido_advogado);
                 $nestedData['vc_area'] = htmlspecialchars($term->vc_area);
-                $nestedData['name'] = htmlspecialchars($term->vc_tipo);
+                $nestedData['status_pagamento'] = $term->status_pagamento;
 
-                $actionData = [
+                $paymentApproved = $term->status_pagamento === 'Aprovado';
+
+
+                $actions = [
                     'view' => route('cliente.consulta.show', encrypt($term->id)),
-                    'documento' => route('agenda.facturas', encrypt($term->id))
+
                 ];
 
-                $nestedData['action'] = $this->action($actionData);
+                if ($paymentApproved && $term->factura_id) {
+                    $actions['view_factura'] = url('admin/create-Invoice-view-detail/' . encrypt($term->factura_id) . '/view');
+                    $actions['download_factura'] = url('admin/create-Invoice-view-detail/' . encrypt($term->factura_id) . '/print');
+                }
 
+
+                $nestedData['action'] = $this->action($actions);
                 $data[] = $nestedData;
             }
         }
@@ -369,6 +403,8 @@ class AppointmentConsultaController extends Controller
             'observacao' => $request->note,
         ]);
 
+        $dadosAnteriores = AgendamentoConsulta::where('agenda_id', $id)->first()->toArray();
+        
         AgendamentoConsulta::where('agenda_id', $id)->update([
             'vc_tipo' => $request->vc_tipo,
             'vc_area' => addslashes($request->vc_area),
@@ -379,6 +415,11 @@ class AppointmentConsultaController extends Controller
             'it_envDocs' => $request->it_envDocs,
             'vc_caminho_documento' => $request->vc_doc
         ]);
+
+        // Log da atualização
+        $agenda->logActivity('CONSULTA_ATUALIZADA', $dadosAnteriores, $request->only([
+            'vc_tipo', 'vc_area', 'vc_plataforma', 'vc_link_acesso', 'vc_nota'
+        ]));
 
         return redirect()->route('reuniao.index')->with('success', "Agendamento de reunião atualizado.");
     }
@@ -409,7 +450,7 @@ class AppointmentConsultaController extends Controller
         $facturaRequest = new Request($facturaData);
         $factura = $this->factura->storeFactura($facturaRequest);
 
-        if ($factura && $request->comprovativo) {
+        if ($factura) {
             return $this->pagamento->registarPagamento($request, $factura->cliente_id, $factura->id);
         }
     }
@@ -423,6 +464,15 @@ class AppointmentConsultaController extends Controller
             'created_at' => now(),
             'updated_at' => now()
         ]);
+
+        // Log da adição de nota
+        $agenda = Agenda::find($id);
+        if ($agenda) {
+            $agenda->logActivity('NOTA_ADICIONADA', null, [
+                'nota' => $request->nota,
+                'usuario' => auth()->user()->name
+            ]);
+        }
 
         return response()->json(['success' => true]);
     }

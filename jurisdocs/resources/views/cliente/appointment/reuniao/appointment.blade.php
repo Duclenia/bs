@@ -6,13 +6,15 @@
 @section('content')
     <div class="">
 
-        @component('component.heading', [
-            'page_title' => 'Agendamento',
-            'action' => route('cliente.reuniao.create'),
-            'text' => 'Agendar',
-            'permission' => 1,
-        ])
-        @endcomponent
+       <div class="page-title">
+            <div class="title_left">
+                <h3>Agendamento de Reunião</h3>
+            </div>
+            <div class="title_right">
+
+            </div>
+        </div>
+
 
         <div class="clearfix"></div>
 
@@ -21,35 +23,33 @@
 
                 <div class="x_panel">
 
-                    <div class="x_title">
+                   <div class="x_title">
                         <div class="row">
-                            <div class="col-md-3 form-group">
-                                <label for="date_from">De:</label>
+                            <div class="col-md-2">
 
-                                <input type="text" class="form-control dateFrom" id="date_from" autocomplete="off"
-                                    readonly="">
+                                    <a href="{{route('cliente.reuniao.create')}}" class="btn btn-primary">
+                                        <i class="fa fa-plus"></i> Agendar
+                                    </a>
 
                             </div>
-
-                            <div class="col-md-3 form-group">
-                                <label for="date_to">At&eacute; :</label>
-
-                                <input type="text" class="form-control dateTo" id="date_to" autocomplete="off"
-                                    readonly="">
+                            <div class="col-md-10 text-right">
+                                <div class="form-inline pull-right">
+                                    <div class="form-group" style="margin-right: 10px;">
+                                        <label for="date_from" style="margin-right: 5px;">De:</label>
+                                        <input type="text" class="form-control dateFrom" id="date_from" autocomplete="off" readonly="" style="width: 120px;">
+                                    </div>
+                                    <div class="form-group" style="margin-right: 10px;">
+                                        <label for="date_to" style="margin-right: 5px;">Até:</label>
+                                        <input type="text" class="form-control dateTo" id="date_to" autocomplete="off" readonly="" style="width: 120px;">
+                                    </div>
+                                    <button class="btn btn-danger" type="button" id="btn_clear" name="btn_clear" style="margin-right: 5px;">
+                                        {{ __('Clear') }}
+                                    </button>
+                                    <button type="submit" id="search" class="btn btn-success">
+                                        <i class="fa fa-search"></i>&nbsp;{{ __('Search') }}
+                                    </button>
+                                </div>
                             </div>
-
-                            <ul class="nav navbar-left panel_toolbox">
-
-                                <br>
-                                &nbsp;&nbsp;&nbsp;
-                                <button class="btn btn-danger appointment-margin" type="button" id="btn_clear"
-                                    name="btn_clear">Limpar
-                                </button>
-                                <button type="submit" id="search" class="btn btn-success appointment-margin"><i
-                                        class="fa fa-search"></i>&nbsp;Pesquisar
-                                </button>
-                            </ul>
-
                         </div>
                         <div class="clearfix"></div>
                     </div>
@@ -106,6 +106,7 @@
             </div>
         </div>
     </div>
+
 
     <input type="hidden" name="token-value" id="token-value" value="{{ csrf_token() }}">
     <input type="hidden" name="date_format_datepiker" id="date_format_datepiker" value="{{ $date_format_datepiker }}">

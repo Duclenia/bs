@@ -110,7 +110,7 @@
                     <form id="add_appointment" name="add_appointment" role="form" method="POST"
                         action="{{ route('cliente.agenda.store') }}" enctype="multipart/form-data" autocomplete="off">
                         {{ csrf_field() }}
-                        
+
                         <!-- Etapa 1: Dados da Reunião -->
                         <div class="step-content active" id="step-1">
                             <div class="row">
@@ -134,7 +134,7 @@
                                             value="{{ old('email', Auth::User()->email) }}" autocomplete="off" readonly>
                                     </div>
                                 </div>
-                                
+
                                 <div class="row">
                                     <div class="col-md-12 form-group">
                                         <label for="vc_entidade">Entidade / Organização (opcional)</label>
@@ -154,7 +154,8 @@
                                                     id="select_advogado">
                                                     <option value="">Seleccionar Advogado</option>
                                                     @foreach ($advogado_list as $list)
-                                                        <option value="{{ $list->id }}" {{ isset($advogado_selecionado) && $advogado_selecionado == $list->id ? 'selected' : '' }}>
+                                                        <option value="{{ $list->id }}"
+                                                            {{ isset($advogado_selecionado) && $advogado_selecionado == $list->id ? 'selected' : '' }}>
                                                             {{ str_pad($list->id, 5, '0', STR_PAD_LEFT) . ' - ' . $list->nome . ' ' . $list->sobrenome }}
                                                         </option>
                                                     @endforeach
@@ -163,7 +164,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                
+
                                 <div class="row">
                                     <div class="col-md-12 form-group">
                                         <label for="vc_motivo">Motivo da reunião <span class="text-danger">*</span></label>
@@ -189,7 +190,8 @@
                                                 class="text-danger">*</span></label>
                                         <select class="form-control" id="vc_plataforma" name="vc_plataforma" required>
                                             <option value="">-- Selecionar --</option>
-                                            <option value="zoom" {{ old('vc_plataforma') == 'Zoom' ? 'selected' : '' }}>Zoom
+                                            <option value="zoom" {{ old('vc_plataforma') == 'Zoom' ? 'selected' : '' }}>
+                                                Zoom
                                             </option>
                                             <option value="Chamada Telefónica"
                                                 {{ old('vc_plataforma') == 'Chamada Telefónica' ? 'selected' : '' }}>
@@ -208,7 +210,7 @@
                                     </div>
                                 </div>
                             </div>
-                            
+
                             <div class="row">
                                 <div class="col-md-12 text-right">
                                     <button type="button" class="btn btn-primary" id="next-to-step2">
@@ -221,16 +223,23 @@
                         <!-- Etapa 2: Pagamento -->
                         <div class="step-content" id="step-2">
                             <div class="row">
+
+
                                 <div class="col-md-6 form-group">
-                                    <label for="custo">Custo da Reunião<span class="text-danger">*</span></label>
-                                    <input type="number" class="form-control" id="custo" name="custo" step="0.01" min="0"
-                                        value="{{ old('custo') }}" placeholder="0.00" required>
+                                    <label for="new_custo">Custo da Reunião<span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" id="custo" name="custo"
+                                            value="{{ old('custo', isset($servico_reuniao) ? number_format($servico_reuniao->valor, 2, ',', ' ') : '') }}"
+                                           readonly>
+                                        <span class="input-group-addon">AOA</span>
+                                    </div>
                                 </div>
 
                                 <div class="col-md-6">
                                     <div class="form-group">
                                         <label>Forma de Pagamento<span class="text-danger">*</span></label>
-                                        <select class="form-control" name="forma_pagamento" id="forma_pagamento" required>
+                                        <select class="form-control" name="forma_pagamento" id="forma_pagamento"
+                                            required>
                                             <option value="">Selecione...</option>
                                             <option value="dinheiro">Dinheiro</option>
                                             <option value="transferencia">Transferência Bancária</option>
@@ -243,8 +252,8 @@
                                 <div class="col-md-12" id="payment-details" style="display: none;">
                                     <div class="form-group">
                                         <label>Referência do Pagamento<span class="text-danger">*</span></label>
-                                        <input type="text" class="form-control" name="referencia_pagamento" id="referencia_pagamento"
-                                            placeholder="Digite a referência do pagamento">
+                                        <input type="text" class="form-control" name="referencia_pagamento"
+                                            id="referencia_pagamento" placeholder="Digite a referência do pagamento">
                                     </div>
                                 </div>
 
@@ -260,7 +269,8 @@
                                     <div class="contct-info">
                                         <div class="form-group">
                                             <label>Comprovativo (PDF) <span class="text-danger">*</span></label>
-                                            <input type="file" class="form-control" id="comprovativo" name="comprovativo" accept=".pdf" required>
+                                            <input type="file" class="form-control" id="comprovativo"
+                                                name="comprovativo" accept=".pdf" required>
                                             <small class="text-muted">Apenas arquivos PDF são aceitos (máx. 10MB)</small>
                                         </div>
                                     </div>
@@ -386,7 +396,7 @@
             const step2Indicator = document.getElementById('step-2-indicator');
             const nextToStep2Btn = document.getElementById('next-to-step2');
             const backToStep1Btn = document.getElementById('back-to-step1');
-            
+
             const checkbox = document.getElementById('it_termo');
             const btnSubmit = document.getElementById('btn_submit');
             const formaPagamento = document.getElementById('forma_pagamento');
@@ -433,7 +443,7 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
 
     <script>
-       $(document).ready(function() {
+        $(document).ready(function() {
             let blockedDays = [];
             let minDate = '';
             let flatpickrInstances = {};
@@ -497,7 +507,7 @@
                                 });
                             } else {
                                 options +=
-                                '<option value="">Nenhum horário disponível</option>';
+                                    '<option value="">Nenhum horário disponível</option>';
                             }
                             $(horaSelect).html(options);
                         },
