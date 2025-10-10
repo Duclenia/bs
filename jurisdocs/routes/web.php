@@ -419,4 +419,7 @@ Route::group(['prefix' => 'admin', 'namespace' => 'Admin', 'middleware' => ['aut
 
     //--------------------Configuração de Pagamento--------------------------------//
     Route::resource('config-pagamento', 'ConfigPagamentoController', ['as' => 'admin']);
+    
+    //--------------------Logs de Atividade--------------------------------//
+    Route::get('logs', 'AppointmentController@viewLogs')->name('logs.index');
 });

@@ -209,6 +209,10 @@
                             <li><a href="{{ url('admin/database-backup') }}">{{ __('Database Backup') }}</a></li>
                         @endif
 
+                        @can('general_setting_edit')
+                            <li><a href="{{ route('logs.index') }}">Logs de Atividade</a></li>
+                        @endcan
+
                     </ul>
                 </li>
             @endif

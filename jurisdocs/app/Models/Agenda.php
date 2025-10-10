@@ -3,12 +3,12 @@
 namespace App\Models;
 
 use App\User;
-use App\Traits\LogsAgendaActivity;
+use App\Traits\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
 
 class Agenda extends Model
 {
-    use LogsAgendaActivity;
+    use LogsActivity;
     protected $table = 'agenda';
     protected $fillable = [
         'advogado_id',

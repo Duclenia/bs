@@ -7,7 +7,7 @@ use App\Http\Requests\StoreAppointment;
 use App\Http\Controllers\Controller;
 use App\Models\{Cliente, Agenda, AgendaNotificacao, Pais, Provincia, TipoDocumento, TipoPessoa};
 use App\Helpers\LogActivity;
-use App\Models\AgendaLog;
+use App\Models\ActivityLog;
 
 use App\Services\ZoomService;
 use App\Traits\DatatablTrait;
@@ -394,22 +394,19 @@ class AppointmentController extends Controller
     }
 
     public function destroy($id) {}
-    
+
     public function changeStatus(Request $request)
     {
         try {
             $agenda = Agenda::findOrFail($request->id);
             $statusAnterior = $agenda->activo;
-            
+
             $agenda->update(['activo' => $request->status]);
-            
+
             // Log da mudança de status
-            $agenda->logActivity('STATUS_ALTERADO', [
-                'status_anterior' => $statusAnterior
-            ], [
-                'status_novo' => $request->status
-            ]);
-            
+            $user = auth()->user();
+            ActivityLog::log('ALTERAR', "{$user->name} alterou status da agenda #{$agenda->id} de {$statusAnterior} para {$request->status}");
+
             return response()->json([
                 'success' => true,
                 'message' => 'Status alterado com sucesso!'
@@ -429,18 +426,11 @@ class AppointmentController extends Controller
             DB::beginTransaction();
             $agenda = Agenda::findOrFail($request->agendamento_id);
             $old_advogado = $agenda->advogado_id;
-            
+
             // Log do encaminhamento
-            $agenda->logActivity('ENCAMINHADO', [
-                'advogado_anterior' => $old_advogado,
-                'data_anterior' => $agenda->data,
-                'hora_anterior' => $agenda->hora
-            ], [
-                'novo_advogado' => $request->novo_advogado_id,
-                'nova_data' => $request->nova_data,
-                'novo_horario' => $request->novo_horario
-            ]);
-            
+            $user = auth()->user();
+            ActivityLog::log('ENCAMINHAR', "{$user->name} encaminhou agenda #{$agenda->id} para outro advogado");
+
             $agenda->update([
                 'advogado_id' => $request->novo_advogado_id,
                 'data' => $request->nova_data,
@@ -479,12 +469,10 @@ class AppointmentController extends Controller
             $agenda->update([
                 'vc_caminho_pdf' => $path
             ]);
-            
+
             // Log do upload de comprovativo
-            $agenda->logActivity('COMPROVATIVO_ENVIADO', null, [
-                'arquivo' => $path,
-                'nome_original' => $file->getClientOriginalName()
-            ]);
+            $user = auth()->user();
+            ActivityLog::log('UPLOAD', "{$user->name} enviou comprovativo para agenda #{$agenda->id}");
 
             return response()->json([
                 'success' => true,
@@ -498,12 +486,11 @@ class AppointmentController extends Controller
             ], 500);
         }
     }
-    
-    public function viewLogs($id)
+
+    public function viewLogs()
     {
-        $agenda = Agenda::findOrFail(decrypt($id));
-        $logs = $agenda->logs()->with('user')->orderBy('created_at', 'desc')->get();
-        
-        return view('admin.appointment.logs', compact('agenda', 'logs'));
+        $logs = ActivityLog::with('user')->orderBy('created_at', 'desc')->get();
+
+        return view('admin.logs.index', compact('logs'));
     }
 }

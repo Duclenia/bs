@@ -9,7 +9,7 @@ use App\Http\Requests\StoreAppointment;
 use App\Http\Controllers\Controller;
 use App\Models\{Cliente, Agenda, Pais, Provincia, TipoDocumento, TipoPessoa};
 use App\Helpers\LogActivity;
-use App\Models\AgendaLog;
+use App\Models\ActivityLog;
 use App\Http\Requests\StoreClient;
 use App\Notifications\ActivityNotification;
 use Illuminate\Support\Facades\Notification;
@@ -122,11 +122,8 @@ class AppointmentConsultaController extends Controller
             }
 
             // Log da criação da consulta
-            $a->logActivity('CONSULTA_CRIADA', null, [
-                'tipo' => $request->vc_tipo,
-                'area' => $request->vc_area ?: $request->vc_area_outro,
-                'custo' => $request->custo
-            ]);
+            $user = auth()->user();
+            ActivityLog::log('CRIAR', "{$user->name} criou consulta {$request->vc_tipo} para cliente {$a->cliente->nome}");
 
             if ($agendaConsulta && $request->custo > 0) {
                 return $this->processarPagamento($request, $agendaConsulta);
@@ -417,9 +414,8 @@ class AppointmentConsultaController extends Controller
         ]);
 
         // Log da atualização
-        $agenda->logActivity('CONSULTA_ATUALIZADA', $dadosAnteriores, $request->only([
-            'vc_tipo', 'vc_area', 'vc_plataforma', 'vc_link_acesso', 'vc_nota'
-        ]));
+        $user = auth()->user();
+        ActivityLog::log('ATUALIZAR', "{$user->name} atualizou consulta #{$agenda->id}");
 
         return redirect()->route('reuniao.index')->with('success', "Agendamento de reunião atualizado.");
     }
@@ -466,13 +462,8 @@ class AppointmentConsultaController extends Controller
         ]);
 
         // Log da adição de nota
-        $agenda = Agenda::find($id);
-        if ($agenda) {
-            $agenda->logActivity('NOTA_ADICIONADA', null, [
-                'nota' => $request->nota,
-                'usuario' => auth()->user()->name
-            ]);
-        }
+        $user = auth()->user();
+        ActivityLog::log('ADICIONAR', "{$user->name} adicionou nota na agenda #{$id}");
 
         return response()->json(['success' => true]);
     }
