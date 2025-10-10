@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\Admin;
+use App\Models\Agenda;
 use App\Models\AgendaNotificacao;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Bus\DispatchesJobs;
@@ -173,47 +174,46 @@ class Controller extends BaseController
         $id = $request->id;
         $status = $request->status;
         $table = $request->table;
-        $user = auth()->user();
-
         if ($table == 'agenda') {
+            // Buscar status anterior
             $agenda = DB::table('agenda')->where('id', $id)->first();
             $statusAnterior = $agenda ? $agenda->activo : null;
+
             $change = DB::table($table)->where('id', $id)->update(['activo' => $status]);
 
-            if ($change && $statusAnterior !== $status) {
-                \App\Jobs\EnviarEmailAgendaJob::dispatch($id, 'status_alterado', [
-                    'status_anterior' => $statusAnterior,
-                    'novo_status' => $status
-                ])->onQueue('emails');
+            // Criar notificação e disparar job para envio de email
+            if ($statusAnterior !== $status) {
+                $processar =  $this->processarMudancaStatus($agenda, $statusAnterior, $status);
+                $user = auth()->user();
+                ActivityLog::log('ALTERAR', "{$user->name} alterou status da agenda #{$agenda->id} de {$statusAnterior} para {$status}");
             }
         }
-
         if ($table == 'payment_receiveds') {
             $change = DB::table($table)->where('id', $id)->update(['status' => $status]);
             $agenda_id = DB::table('agenda')
                 ->join('factura', 'agenda.id', 'factura.agenda_id')
                 ->join('payment_receiveds', 'factura.id', 'payment_receiveds.factura_id')
                 ->where('payment_receiveds.id', $id)
-                ->select('agenda.id', 'agenda.activo')
+                ->select('agenda.*')
                 ->first();
 
-            if ($change && $agenda_id) {
+            if ($agenda_id) {
                 $statusAnterior = $agenda_id->activo;
-                $novoStatusAgenda = in_array($status, ['Em análise', 'Rejeitado', 'pendente']) ? 'PENDING' : 'OPEN';
-
-                DB::table('agenda')->where('id', $agenda_id->id)->update(['activo' => $novoStatusAgenda]);
-
-                \App\Jobs\EnviarEmailAgendaJob::dispatch($agenda_id->id, 'status_alterado', [
-                    'status_anterior' => $statusAnterior,
-                    'novo_status' => $novoStatusAgenda,
-                    'payment_status' => $status
-                ])->onQueue('emails');
-
-                ActivityLog::log('ALTERAR', "{$user->name} alterou status da agenda #{$agenda_id->id} de {$statusAnterior} para {$novoStatusAgenda}");
+                if ($status == 'Em análise' || $status == 'Rejeitado' || $status == 'pendente') {
+                    $change_agenda = DB::table('agenda')->where('id', $agenda_id->id)->update(['activo' => 'PENDING']);
+                } elseif ($status == 'Aprovado') {
+                    $change_agenda = DB::table('agenda')->where('id', $agenda_id->id)->update(['activo' => 'OPEN']);
+                }
+                $processar =  $this->processarMudancaStatus($agenda_id, $statusAnterior, $status);
+                $user = auth()->user();
+                ActivityLog::log('ALTERAR', "{$user->name} alterou status da agenda #{$agenda_id->id} de {$statusAnterior} para {$status}");
             }
         }
-
-        return response()->json(['status' => (bool)$change]);
+        if ($processar) {
+            echo json_encode(array("status" => TRUE));
+        } else {
+            echo json_encode(array("status" => FALSE));
+        }
     }
 
     public function getClientCasesTotal($client_id)
@@ -222,52 +222,44 @@ class Controller extends BaseController
         return $records;
     }
 
-    private function traduzirStatusAgenda($status)
+    private function processarMudancaStatus($agenda_id, $statusAnterior, $novoStatus)
+    {
+        $agenda = Agenda::with(['cliente', 'advogado'])->find($agenda_id->id);
+        $clienteNome = $agenda->cliente ? $agenda->cliente->nome : 'Cliente';
+        $advogadoNome = $agenda->advogado && $agenda->advogado->admin && $agenda->advogado->admin->pessoasingular
+            ? $agenda->advogado->admin->pessoasingular->nome . ' ' . $agenda->advogado->admin->pessoasingular->sobrenome
+            : 'Advogado';
+
+        $dataFormatada = date('d/m/Y H:i', strtotime($agenda->data . ' ' . $agenda->hora));
+
+        $mensagem = "Status do agendamento com {$clienteNome} foi alterado de {$this->traduzirStatus($statusAnterior)} para {$this->traduzirStatus($novoStatus)} - Data: {$dataFormatada}";
+        $titulo = "Status Alterado - Agendamento";
+
+        $dadosEmail = [
+            'status_anterior' => $statusAnterior,
+            'novo_status' => $novoStatus,
+
+        ];
+
+        return AgendaNotificacao::criarNotificacao(
+            $agenda->id,
+            'status_alterado',
+            $mensagem,
+            $titulo,
+            $dadosEmail
+        );
+    }
+
+    private function traduzirStatus($status)
     {
         $traducoes = [
             'OPEN' => 'Aberto',
-            'PENDING' => 'Pendente',
-            'CANCEL BY CLIENT' => 'Cancelado pelo cliente',
-            'CANCEL BY ADVOCATE' => 'Cancelado pelo advogado',
-            'SERVED' => 'Atendido',
-            'TO FORWARD' => 'Reencaminhado'
+            'CANCEL BY CLIENT' => 'Cancelado pelo Cliente',
+            'CANCEL BY ADVOCATE' => 'Cancelado pelo Advogado',
+            'COMPLETED' => 'Concluído',
+            'TO FORWARD' => 'Encaminhado'
         ];
 
         return $traducoes[$status] ?? $status;
-    }
-
-    public function criarCorpoEmailPadrao($agendaId, $novoStatus = null, $statusAnterior = null)
-    {
-        $agenda = DB::table('agenda')
-            ->leftJoin('cliente', 'agenda.cliente_id', '=', 'cliente.id')
-            ->leftJoin('admin', 'agenda.advogado_id', '=', 'admin.id')
-            ->leftJoin('pessoasingular as ps', 'admin.pessoasingular_id', '=', 'ps.id')
-            ->select('agenda.*', 'cliente.nome as cliente_nome', 'ps.nome as advogado_nome', 'ps.sobrenome as advogado_sobrenome')
-            ->where('agenda.id', $agendaId)
-            ->first();
-
-        if (!$agenda) {
-            return [
-                'titulo' => 'Notificação de Agendamento',
-                'corpo' => 'Agendamento atualizado.'
-            ];
-        }
-
-        $dados = [
-            'titulo' => 'Alteração de Status',
-            'cliente_nome' => $agenda->cliente_nome ?? 'Cliente',
-            'advogado_nome' => ($agenda->advogado_nome) . ' ' . ($agenda->advogado_sobrenome),
-            'data_agendamento' => $agenda->data ? date('d/m/Y H:i', strtotime($agenda->data . ' ' . $agenda->hora)) : 'Data não disponível',
-            'status' => $this->traduzirStatusAgenda($agenda->activo),
-            'novo_status' => $novoStatus ? $this->traduzirStatusAgenda($novoStatus) : null,
-            'status_anterior' => $statusAnterior ? $this->traduzirStatusAgenda($statusAnterior) : null
-        ];
-
-        $corpo = view('emails.agendamento-alterado', $dados)->render();
-
-        return [
-            'titulo' => $dados['titulo'],
-            'corpo' => $corpo
-        ];
     }
 }

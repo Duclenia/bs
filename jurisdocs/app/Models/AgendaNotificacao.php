@@ -2,9 +2,14 @@
 
 namespace App\Models;
 
+use App\Mail\AgendamentoEmail;
+use App\Mail\DadosAcesso;
 use App\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+
+use function Psy\debug;
 
 class AgendaNotificacao extends Model
 {
@@ -56,20 +61,27 @@ class AgendaNotificacao extends Model
             ]);
         }
 
-        // Disparar job de email com dados customizados
-        \App\Jobs\EnviarEmailAgendaJob::dispatch($agendaId, $tipo, $dadosEmail);
-        
+        // Enviar email de agendamento
+        $dados = self::prepararDados($agenda, $dadosEmail);
+
+        if (!empty($dados['cliente_email']) && filter_var($dados['cliente_email'], FILTER_VALIDATE_EMAIL)) {
+            Mail::to($dados['cliente_email'])->queue(new AgendamentoEmail($dados));
+        }
+
+        if (!empty($dados['advogado_email']) && filter_var($dados['advogado_email'], FILTER_VALIDATE_EMAIL)) {
+            Mail::to($dados['advogado_email'])->queue(new AgendamentoEmail($dados));
+        }
         return true;
     }
 
     private static function obterDestinatarios($agenda, $tipo)
     {
         static $superAdmins = null;
-        
+
         if ($superAdmins === null) {
             $superAdmins = DB::table('users')->where('user_type', 'SuperAdmin')->pluck('id')->toArray();
         }
-        
+
         $destinatarios = $superAdmins;
 
         // Incluir advogado responsável
@@ -100,7 +112,7 @@ class AgendaNotificacao extends Model
     private static function gerarMensagem($agenda, $tipo)
     {
         $clienteNome = $agenda->cliente ? $agenda->cliente->nome : 'Cliente';
-        
+
         $timestamp = strtotime($agenda->data . ' ' . $agenda->hora);
         $dataHora = $timestamp ? date('d/m/Y H:i', $timestamp) : 'Data não disponível';
 
@@ -113,5 +125,34 @@ class AgendaNotificacao extends Model
 
         return $mensagens[$tipo] ?? "Atualização no agendamento com {$clienteNome}";
     }
-}
+    private static function prepararDados($agenda, $dadosAdicionais = [])
+    {
+        return [
+            'cliente_email' => $agenda->cliente ?? ($agenda->cliente ? $agenda->cliente->user->email : null),
+            'advogado_email' => $agenda->advogado ? $agenda->advogado->email : null,
+            'assunto' => 'Notificação de Agendamento',
+            'cliente_nome' => $agenda->cliente ? $agenda->cliente->nome : 'Cliente',
+            'advogado_nome' => $agenda->advogado && $agenda->advogado->admin && $agenda->advogado->admin->pessoasingular
+                ? trim($agenda->advogado->admin->pessoasingular->nome . ' ' . $agenda->advogado->admin->pessoasingular->sobrenome)
+                : 'Advogado',
+            'data_agendamento' => $agenda->data ? date('d/m/Y H:i', strtotime($agenda->data . ' ' . $agenda->hora)) : 'Data não disponível',
+            'status_atual' => self::traduzirStatus($agenda->activo),
+            'status_anterior' => isset($dadosAdicionais['status_anterior']) ? self::traduzirStatus($dadosAdicionais['status_anterior']) : null,
+            'novo_status' => isset($dadosAdicionais['novo_status']) ? self::traduzirStatus($dadosAdicionais['novo_status']) : null
+        ];
+    }
 
+    private static function traduzirStatus($status)
+    {
+        $traducoes = [
+            'OPEN' => 'Aberto',
+            'PENDING' => 'Pendente',
+            'CANCEL BY CLIENT' => 'Cancelado pelo Cliente',
+            'CANCEL BY ADVOCA' => 'Cancelado pelo Advogado',
+            'COMPLETED' => 'Concluído',
+            'TO FORWARD' => 'Encaminhado'
+        ];
+
+        return $traducoes[$status] ?? $status;
+    }
+}
