@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Admin;
 use App\Models\AgendaNotificacao;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -172,22 +173,21 @@ class Controller extends BaseController
         $id = $request->id;
         $status = $request->status;
         $table = $request->table;
+        $user = auth()->user();
+
         if ($table == 'agenda') {
-            // Buscar status anterior
             $agenda = DB::table('agenda')->where('id', $id)->first();
             $statusAnterior = $agenda ? $agenda->activo : null;
-
             $change = DB::table($table)->where('id', $id)->update(['activo' => $status]);
 
-            // Criar notificação e disparar job para envio de email
-            if ($statusAnterior !== $status) {
-                $statusTraduzido = $this->traduzirStatusAgenda($status);
-                $mensagem = "Status do agendamento alterado de {$this->traduzirStatusAgenda($statusAnterior)} para {$statusTraduzido}";
-                $titulo = "Status Alterado: {$statusTraduzido}";
-                $emailPadrao = $this->criarCorpoEmailPadrao($id, $status, $statusAnterior);
-                AgendaNotificacao::criarNotificacao($id, 'status_alterado', $mensagem, $titulo, $emailPadrao);
+            if ($change && $statusAnterior !== $status) {
+                \App\Jobs\EnviarEmailAgendaJob::dispatch($id, 'status_alterado', [
+                    'status_anterior' => $statusAnterior,
+                    'novo_status' => $status
+                ])->onQueue('emails');
             }
         }
+
         if ($table == 'payment_receiveds') {
             $change = DB::table($table)->where('id', $id)->update(['status' => $status]);
             $agenda_id = DB::table('agenda')
@@ -197,27 +197,23 @@ class Controller extends BaseController
                 ->select('agenda.id', 'agenda.activo')
                 ->first();
 
-            if ($agenda_id) {
+            if ($change && $agenda_id) {
                 $statusAnterior = $agenda_id->activo;
-                $statusTraduzido = $this->traduzirStatusAgenda($status);
-                $mensagem = "Status do agendamento alterado de {$this->traduzirStatusAgenda($statusAnterior)} para {$statusTraduzido}";
-                $titulo = "Status Alterado: {$statusTraduzido}";
-                if ($status == 'Em análise' || $status == 'Rejeitado' || $status == 'pendente') {
-                    $change_agenda = DB::table('agenda')->where('id', $agenda_id->id)->update(['activo' => 'PENDING']);
-                    $emailPadrao = $this->criarCorpoEmailPadrao($id, $status, $statusAnterior);
-                    AgendaNotificacao::criarNotificacao($id, 'status_alterado', $mensagem, $titulo, $emailPadrao);
-                } else {
-                    $change_agenda = DB::table('agenda')->where('id', $agenda_id->id)->update(['activo' => 'OPEN']);
-                    $emailPadrao = $this->criarCorpoEmailPadrao($id, $status, $statusAnterior);
-                    AgendaNotificacao::criarNotificacao($id, 'status_alterado', $mensagem, $titulo, $emailPadrao);
-                }
+                $novoStatusAgenda = in_array($status, ['Em análise', 'Rejeitado', 'pendente']) ? 'PENDING' : 'OPEN';
+
+                DB::table('agenda')->where('id', $agenda_id->id)->update(['activo' => $novoStatusAgenda]);
+
+                \App\Jobs\EnviarEmailAgendaJob::dispatch($agenda_id->id, 'status_alterado', [
+                    'status_anterior' => $statusAnterior,
+                    'novo_status' => $novoStatusAgenda,
+                    'payment_status' => $status
+                ])->onQueue('emails');
+
+                ActivityLog::log('ALTERAR', "{$user->name} alterou status da agenda #{$agenda_id->id} de {$statusAnterior} para {$novoStatusAgenda}");
             }
         }
-        if ($change) {
-            echo json_encode(array("status" => TRUE));
-        } else {
-            echo json_encode(array("status" => FALSE));
-        }
+
+        return response()->json(['status' => (bool)$change]);
     }
 
     public function getClientCasesTotal($client_id)

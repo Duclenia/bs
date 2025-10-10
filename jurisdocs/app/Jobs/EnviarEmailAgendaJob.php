@@ -8,12 +8,16 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Mail;
-use App\Models\Agenda;
+use Illuminate\Support\Facades\DB;
+use App\Mail\AgendamentoEmail;
 
 class EnviarEmailAgendaJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public $tries = 3;
+    public $timeout = 60;
+    
     protected $agendaId;
     protected $tipoNotificacao;
     protected $dadosAdicionais;
@@ -27,43 +31,58 @@ class EnviarEmailAgendaJob implements ShouldQueue
 
     public function handle()
     {
-        $agenda = Agenda::with(['cliente.user', 'advogado'])->find($this->agendaId);
-
+        $agenda = $this->buscarDadosAgenda();
         if (!$agenda) return;
 
-        // Enviar email para cliente
-        if ($agenda->cliente && $agenda->cliente->email) {
-            $this->enviarEmailCliente($agenda->cliente->email, $agenda);
+        $dados = $this->prepararDados($agenda);
+        
+        if ($agenda->cliente_email) {
+            Mail::to($agenda->cliente_email)->queue(new AgendamentoEmail($dados));
         }
 
-        // Enviar email para advogado
-        if ($agenda->advogado && $agenda->advogado->email) {
-            $this->enviarEmailAdvogado($agenda->advogado->email, $agenda);
+        if ($agenda->advogado_email && $agenda->advogado_email !== $agenda->cliente_email) {
+            Mail::to($agenda->advogado_email)->queue(new AgendamentoEmail($dados));
         }
     }
-
-    private function enviarEmailCliente($email, $agenda)
+    
+    private function buscarDadosAgenda()
     {
-        $assunto = $this->dadosAdicionais['titulo'] ?? $this->gerarAssuntoEmail($this->tipoNotificacao);
-        $corpoHtml = $this->dadosAdicionais['corpo'] ?? 'Email de notificação';
-
-        Mail::send([], [], function ($message) use ($email, $assunto, $corpoHtml) {
-            $message->to($email)
-                    ->subject($assunto)
-                    ->setBody($corpoHtml, 'text/html');
-        });
+        return DB::table('agenda')
+            ->leftJoin('cliente', 'agenda.cliente_id', '=', 'cliente.id')
+            ->leftJoin('admin', 'agenda.advogado_id', '=', 'admin.id')
+            ->leftJoin('pessoasingular as ps', 'admin.pessoasingular_id', '=', 'ps.id')
+            ->select(
+                'agenda.*',
+                'cliente.nome as cliente_nome',
+                'cliente.email as cliente_email',
+                'admin.email as advogado_email',
+                'ps.nome as advogado_nome',
+                'ps.sobrenome as advogado_sobrenome'
+            )
+            ->where('agenda.id', $this->agendaId)
+            ->first();
     }
 
-    private function enviarEmailAdvogado($email, $agenda)
+    private function prepararDados($agenda)
     {
-        $assunto = $this->dadosAdicionais['titulo'] ?? $this->gerarAssuntoEmail($this->tipoNotificacao);
-        $corpoHtml = $this->dadosAdicionais['corpo'] ?? 'Email de notificação';
+        $statusAtual = $this->traduzirStatus($agenda->activo);
+        $statusAnterior = isset($this->dadosAdicionais['status_anterior']) 
+            ? $this->traduzirStatus($this->dadosAdicionais['status_anterior']) 
+            : null;
+        $novoStatus = isset($this->dadosAdicionais['novo_status']) 
+            ? $this->traduzirStatus($this->dadosAdicionais['novo_status']) 
+            : null;
 
-        Mail::send([], [], function ($message) use ($email, $assunto, $corpoHtml) {
-            $message->to($email)
-                    ->subject($assunto)
-                    ->setBody($corpoHtml, 'text/html');
-        });
+        return [
+            'assunto' => $this->gerarAssuntoEmail($this->tipoNotificacao),
+            'cliente_nome' => $agenda->cliente_nome ?? 'Cliente',
+            'advogado_nome' => trim(($agenda->advogado_nome ?? '') . ' ' . ($agenda->advogado_sobrenome ?? '')),
+            'data_agendamento' => $agenda->data ? date('d/m/Y H:i', strtotime($agenda->data . ' ' . $agenda->hora)) : 'Data não disponível',
+            'status_atual' => $statusAtual,
+            'status_anterior' => $statusAnterior,
+            'novo_status' => $novoStatus,
+            'tipo_notificacao' => $this->tipoNotificacao
+        ];
     }
 
     private function gerarAssuntoEmail($tipo)
