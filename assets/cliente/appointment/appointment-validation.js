@@ -14,7 +14,7 @@ var FormControlsClient = {
 };
 jQuery(document).ready(function () {
     FormControlsClient.init();
-    
+
     //$("#mobile").mask("999 999 999");
 
     $('#date').datepicker({
@@ -24,24 +24,29 @@ jQuery(document).ready(function () {
         startDate: '0d',
         todayHighlight: true
     });
-    
+
 
     $('#time').datetimepicker({
         format: 'hh:mm A'
     });
 
-      $('#date1').datepicker({
+    $('#date1').datepicker({
         format: date_format_datepiker,
         language: 'pt',
         autoclose: "close",
         startDate: '0d',
         todayHighlight: true
     });
-    
+
 
     $('#time1').datetimepicker({
         format: 'hh:mm A'
     });
 
+    $('#select_advogado').select2({
+        placeholder: 'Seleccionar Advogado',
+        allowClear: true,
+        width: '100%'
+    });
 });
 

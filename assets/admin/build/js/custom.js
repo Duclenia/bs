@@ -126,11 +126,14 @@ $MENU_TOGGLE.on('click', function() {
 	}).parent('li').addClass('current-page').parents('ul').slideDown(function() {
 		setContentHeight();
 	}).parent().addClass('active');
+let resizeTimer;
 
-	// recompute content when resizing
-	$(window).smartresize(function(){  
-		setContentHeight();
-	});
+	$(window).on('resize', function() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function() {
+        setContentHeight();
+    }, 150); // espera 150ms após parar de redimensionar
+});
 
 	setContentHeight();
 

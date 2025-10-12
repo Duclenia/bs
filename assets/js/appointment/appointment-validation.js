@@ -20,30 +20,7 @@ jQuery(document).ready(function () {
 
     // $('.exists').addClass("hidden");
 
-    $('#date').datepicker({
-        format: date_format_datepiker,
-        language: 'pt',
-        autoclose: "close",
-        startDate: '0d',
-        todayHighlight: true,
-    });
-
-    $('#time').datetimepicker({
-        format: 'hh:mm A'
-    });
-
-    $('#date1').datepicker({
-        format: date_format_datepiker,
-        language: 'pt',
-        autoclose: "close",
-        startDate: '0d',
-        todayHighlight: true,
-    });
-
-    $('#time1').datetimepicker({
-        format: 'hh:mm A'
-    });
-
+   
     // Select2 para cliente existente
     $('#existing_exists_client').select2({
         placeholder: 'Seleccionar cliente',

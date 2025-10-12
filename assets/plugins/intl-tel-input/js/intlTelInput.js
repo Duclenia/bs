@@ -138,6 +138,7 @@
                 // process specified options / defaults
                 // alternative to Object.assign, which isn't supported by IE11
                 var customOptions = options || {};
+                this.options = {};
                 forEachProp(defaults, function(key, value) {
                     _this.options[key] = customOptions.hasOwnProperty(key) ? customOptions[key] : value;
                 });

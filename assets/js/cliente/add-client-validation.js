@@ -181,7 +181,7 @@ jQuery(document).ready(function () {
     var utils = $('#utils').val();
 
 
-    var input = document.querySelector("#mobile");
+    /* var input = document.querySelector("#mobile");
     intlTelInput(input, {
         initialCountry: "auto",
         geoIpLookup: function (callback) {
@@ -191,7 +191,7 @@ jQuery(document).ready(function () {
             });
         },
         utilsScript: utils
-    });
+    }); */
 
     var input = document.querySelector("#mobile00");
     intlTelInput(input, {
