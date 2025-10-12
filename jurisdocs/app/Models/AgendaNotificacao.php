@@ -7,6 +7,7 @@ use App\Mail\DadosAcesso;
 use App\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 use function Psy\debug;
@@ -128,7 +129,7 @@ class AgendaNotificacao extends Model
     private static function prepararDados($agenda, $dadosAdicionais = [])
     {
         return [
-            'cliente_email' => $agenda->cliente ?? ($agenda->cliente ? $agenda->cliente->user->email : null),
+            'cliente_email' => $agenda->cliente ? $agenda->cliente->user->email : null,
             'advogado_email' => $agenda->advogado ? $agenda->advogado->email : null,
             'assunto' => 'Notificação de Agendamento',
             'cliente_nome' => $agenda->cliente ? $agenda->cliente->nome : 'Cliente',

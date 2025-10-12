@@ -8,7 +8,6 @@ var FormControlsClient = {
 
     init: function () {
         var btn = $("form :submit");
-
     }
 
 };
