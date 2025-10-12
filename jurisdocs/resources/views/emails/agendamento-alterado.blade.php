@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>{{ $titulo }}</title>
+    <title>{{ $assunto }}</title>
     <style>
         body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
         .container { max-width: 600px; margin: 0 auto; padding: 20px; }
@@ -17,21 +17,21 @@
         <div class="header">
             <h1>Alteração de Status - Agendamento</h1>
         </div>
-        
+
         <div class="content">
             <p>Dignissimo(a) <strong>{{ $cliente_nome }}</strong>,</p>
-            
+
             <p>O agendamento com o advogado <strong>{{ $advogado_nome }}</strong>, que vai se realizar na data <strong>{{ $data_agendamento }}</strong>, foi alterado para <strong>'{{ $novo_status }}'</strong>.</p>
-            
+
             @if($status_anterior)
             <div class="status">
                 <strong>Alteração:</strong> {{ $status_anterior }} → {{ $novo_status }}
             </div>
             @endif
-            
+
             <p>Para mais informações, acesse sua conta no sistema JurisDocs.</p>
         </div>
-        
+
         <div class="footer">
             <p>Atenciosamente,<br><strong>Equipe JurisDocs</strong></p>
         </div>

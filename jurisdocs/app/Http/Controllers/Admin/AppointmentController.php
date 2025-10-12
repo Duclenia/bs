@@ -130,7 +130,7 @@ class AppointmentController extends Controller
                 return $this->agendaConsulta->store($agenda, $request);
             }
         } catch (\Exception $e) {
-            dd($e->getMessage());
+            return back()->withErrors(['error' => 'Erro ao criar agendamento: ' . $e->getMessage()])->withInput();
         }
     }
 
@@ -398,20 +398,30 @@ class AppointmentController extends Controller
     public function changeStatus(Request $request)
     {
         try {
-            $agenda = Agenda::findOrFail($request->id);
+            DB::beginTransaction();
+
+            $agenda = Agenda::with(['cliente', 'advogado.admin.pessoasingular'])->findOrFail($request->id);
             $statusAnterior = $agenda->activo;
+            $novoStatus = $request->status;
 
-            $agenda->update(['activo' => $request->status]);
+            // Atualizar status
+            $agenda->update(['activo' => $novoStatus]);
 
-            // Log da mudança de status
+            // Criar notificação e enviar email
+            $this->processarMudancaStatus($agenda, $statusAnterior, $novoStatus);
+
+            // Log da mudança
             $user = auth()->user();
-            ActivityLog::log('ALTERAR', "{$user->name} alterou status da agenda #{$agenda->id} de {$statusAnterior} para {$request->status}");
+            ActivityLog::log('ALTERAR', "{$user->name} alterou status da agenda #{$agenda->id} de {$statusAnterior} para {$novoStatus}");
+
+            DB::commit();
 
             return response()->json([
                 'success' => true,
                 'message' => 'Status alterado com sucesso!'
             ]);
         } catch (\Exception $e) {
+            DB::rollback();
             return response()->json([
                 'success' => false,
                 'message' => 'Erro ao alterar status: ' . $e->getMessage()
@@ -492,5 +502,44 @@ class AppointmentController extends Controller
         $logs = ActivityLog::with('user')->orderBy('created_at', 'desc')->get();
 
         return view('admin.logs.index', compact('logs'));
+    }
+
+    private function processarMudancaStatus($agenda, $statusAnterior, $novoStatus)
+    {
+        $clienteNome = $agenda->cliente ? $agenda->cliente->nome : 'Cliente';
+        $advogadoNome = $agenda->advogado && $agenda->advogado->admin && $agenda->advogado->admin->pessoasingular
+            ? $agenda->advogado->admin->pessoasingular->nome . ' ' . $agenda->advogado->admin->pessoasingular->sobrenome
+            : 'Advogado';
+
+        $dataFormatada = date('d/m/Y H:i', strtotime($agenda->data . ' ' . $agenda->hora));
+
+        $mensagem = "Status do agendamento com {$clienteNome} foi alterado de {$this->traduzirStatus($statusAnterior)} para {$this->traduzirStatus($novoStatus)} - Data: {$dataFormatada}";
+        $titulo = "Status Alterado - Agendamento";
+
+        $dadosEmail = [
+            'status_anterior' => $statusAnterior,
+            'novo_status' => $novoStatus
+        ];
+
+        AgendaNotificacao::criarNotificacao(
+            $agenda->id,
+            'status_alterado',
+            $mensagem,
+            $titulo,
+            $dadosEmail
+        );
+    }
+
+    private function traduzirStatus($status)
+    {
+        $traducoes = [
+            'OPEN' => 'Aberto',
+            'CANCEL BY CLIENT' => 'Cancelado pelo Cliente',
+            'CANCEL BY ADVOCATE' => 'Cancelado pelo Advogado',
+            'COMPLETED' => 'Concluído',
+            'TO FORWARD' => 'Encaminhado'
+        ];
+
+        return $traducoes[$status] ?? $status;
     }
 }
