@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use Illuminate\Http\Request;
 use App\Http\Requests\StoreAppointment;
 use App\Http\Controllers\Controller;
-use App\Models\{Cliente, AgendamentoReuniao, Agenda, Pais, Provincia, TipoDocumento, TipoPessoa, Factura, NotaAgenda, PaymentReceived};
+use App\Models\{ActivityLog, Cliente, AgendamentoReuniao, Agenda, Pais, Provincia, TipoDocumento, TipoPessoa, Factura, NotaAgenda, PaymentReceived};
 use App\Helpers\LogActivity;
 use App\Services\ZoomService;
 use App\Traits\DatatablTrait;
@@ -23,13 +23,15 @@ class AppointmentReuniaoController extends Controller
     private $clienteAgenda;
     private $factura;
     private $pagamento;
+    private $agenda;
 
-    public function __construct(Cliente $cliente, ClienteController $client, PagamentoController $pagamento,  FacturaController $factura)
+    public function __construct(AppointmentController $agenda,Cliente $cliente, ClienteController $client, PagamentoController $pagamento,  FacturaController $factura)
     {
         $this->cliente = $cliente;
         $this->clienteAgenda = $client;
         $this->factura = $factura;
         $this->pagamento = $pagamento;
+        $this->agenda=$agenda;
     }
 
 
@@ -99,6 +101,10 @@ class AppointmentReuniaoController extends Controller
             }
 
             if($pagamento){
+                 $processar =  $this->agenda->processarMudancaStatus( $a->id, $a, 'reunião');
+                $user = auth()->user();
+                ActivityLog::log('CRIAR', "{$user->name} criou a agenda de reunião #{$a->id} do tipo {$agendaReuniao->vc_motivo}");
+
              return redirect()->route('reuniao.index')->with('success', "Agendamento de reunião criado com sucesso.");
 
             }else{

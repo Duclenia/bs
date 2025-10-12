@@ -19,7 +19,8 @@ class MeetingCreatedMail extends Mailable
 
     public function build()
     {
-        return $this->subject('Reunião Agendada - ' . $this->agendamento->titulo)
-                    ->view('emails.reuniao-agendada');
+        return $this->subject('Agendamento Realizado - ' . $this->agendamento->titulo)
+                    ->view('emails.agendamento-criado')
+                      ->with($this->agendamento);
     }
 }

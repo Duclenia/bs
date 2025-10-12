@@ -110,23 +110,13 @@ class AppointmentController extends Controller
         try {
             $agenda = $this->criarAgenda($request);
 
-            // Criar corpo de email para novo agendamento
-            $emailPadrao = $this->criarCorpoEmailNovoAgendamento($agenda->id);
-
-
             $clienteNome = $agenda->cliente;
             $advogadoNome = $agenda->advogado->admin->pessoasingular;
             $dataFormatada = date('d/m/Y H:i', strtotime($agenda->data . '' . $agenda->hora));
 
             if ($request->type_agenda == "reuniao") {
-                $mensagem = "Novo agendamento de reunião criado para {$clienteNome->nome} com o advogado {$advogadoNome->nome} {$advogadoNome->sobrenome} em {$dataFormatada}";
-                $titulo = "Novo Agendamento - Reunião";
-                \App\Models\AgendaNotificacao::criarNotificacao($agenda->id, 'novo_agendamento', $mensagem, $titulo, $emailPadrao);
                 return $this->agendaReuniao->store($agenda, $request);
             } else {
-                $mensagem = "Novo agendamento de consulta criado para {$clienteNome->nome} com o advogado {$advogadoNome->nome} {$advogadoNome->sobrenome} em {$dataFormatada}";
-                $titulo = "Novo Agendamento - Consulta";
-                \App\Models\AgendaNotificacao::criarNotificacao($agenda->id, 'novo_agendamento', $mensagem, $titulo, $emailPadrao);
                 return $this->agendaConsulta->store($agenda, $request);
             }
         } catch (\Exception $e) {
@@ -504,40 +494,50 @@ class AppointmentController extends Controller
         return view('admin.logs.index', compact('logs'));
     }
 
-    private function processarMudancaStatus($agenda, $statusAnterior, $novoStatus)
+    public function processarMudancaStatus($agenda_id, $agenda, $tipo_agenda)
     {
+        $agenda = Agenda::with(['cliente', 'advogado'])->find($agenda_id);
         $clienteNome = $agenda->cliente ? $agenda->cliente->nome : 'Cliente';
         $advogadoNome = $agenda->advogado && $agenda->advogado->admin && $agenda->advogado->admin->pessoasingular
             ? $agenda->advogado->admin->pessoasingular->nome . ' ' . $agenda->advogado->admin->pessoasingular->sobrenome
             : 'Advogado';
-
+        $cliente_email = $agenda->cliente ? $agenda->cliente->user->email : 'Cliente';
         $dataFormatada = date('d/m/Y H:i', strtotime($agenda->data . ' ' . $agenda->hora));
 
-        $mensagem = "Status do agendamento com {$clienteNome} foi alterado de {$this->traduzirStatus($statusAnterior)} para {$this->traduzirStatus($novoStatus)} - Data: {$dataFormatada}";
-        $titulo = "Status Alterado - Agendamento";
+        $mensagem = "Agendamento criado para {$clienteNome} com {$advogadoNome} em {$dataFormatada}";
+        $titulo = "Agendamento Criado";
 
         $dadosEmail = [
-            'status_anterior' => $statusAnterior,
-            'novo_status' => $novoStatus
+            'cliente_email' => $cliente_email,
+            'advogado_nome' => $advogadoNome,
+            'assunto' => "Criar Agendamento {$tipo_agenda}",
+            'cliente_nome' => $clienteNome,
+            'data_agendamento' => $agenda->data ? date('d/m/Y H:i', strtotime($agenda->data . ' ' . $agenda->hora)) : 'Data não disponível',
+            'status' => $this->traduzirStatus($agenda->activo),
+            'plataforma' => $agenda->vc_plataforma,
+            'join_url' => $agenda->join_url,
         ];
 
-        AgendaNotificacao::criarNotificacao(
+        return AgendaNotificacao::criarNotificacao(
             $agenda->id,
-            'status_alterado',
+            'novo_agendamento',
             $mensagem,
             $titulo,
             $dadosEmail
         );
     }
 
-    private function traduzirStatus($status)
+    public function traduzirStatus($status)
     {
         $traducoes = [
             'OPEN' => 'Aberto',
             'CANCEL BY CLIENT' => 'Cancelado pelo Cliente',
-            'CANCEL BY ADVOCATE' => 'Cancelado pelo Advogado',
+            'CANCEL BY ADVOCA' => 'Cancelado pelo Advogado',
             'COMPLETED' => 'Concluído',
-            'TO FORWARD' => 'Encaminhado'
+            'TO FORWARD' => 'Encaminhado',
+            'SERVED' => 'Cliente Atendido',
+            'PENDING' => 'Pendente',
+            'CLOSED' => 'Fechado',
         ];
 
         return $traducoes[$status] ?? $status;

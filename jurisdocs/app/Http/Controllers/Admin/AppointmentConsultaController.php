@@ -6,8 +6,9 @@ namespace App\Http\Controllers\Admin;
 use Illuminate\Http\Request;
 use App\Http\Requests\StoreAppointment;
 use App\Http\Controllers\Controller;
-use App\Models\{User, AgendamentoConsulta, Cliente, Agenda, AreaConsulta, Pais, Provincia, TipoConsulta, TipoDocumento, TipoPessoa};
+use App\Models\{ActivityLog, User, AgendamentoConsulta, Cliente, Agenda, AgendaNotificacao, AreaConsulta, Pais, Provincia, TipoConsulta, TipoDocumento, TipoPessoa};
 use App\Helpers\LogActivity;
+use App\Http\Controllers\Admin\AppointmentController;
 use App\Services\ZoomService;
 use App\Traits\DatatablTrait;
 
@@ -25,10 +26,12 @@ class AppointmentConsultaController extends Controller
     private $clienteAgenda;
     private $factura;
     private $pagamento;
+    private $agenda;
 
-    public function __construct(Cliente $cliente, ClienteController $client, PagamentoController $pagamento, FacturaController $factura)
+    public function __construct(AppointmentController $agenda, Cliente $cliente, ClienteController $client, PagamentoController $pagamento, FacturaController $factura)
     {
         $this->cliente = $cliente;
+        $this->agenda=$agenda;
         $this->clienteAgenda = $client;
         $this->factura = $factura;
         $this->pagamento = $pagamento;
@@ -100,15 +103,16 @@ class AppointmentConsultaController extends Controller
             }
 
             if ($agendaReuniao && $request->custo > 0) {
-               $pagamento=  $this->processarPagamento($request, $agendaReuniao);
+                $pagamento =  $this->processarPagamento($request, $agendaReuniao);
             }
-              if($pagamento){
-             return redirect()->route('consulta.index')->with('success', "Agendamento de consulta criado com sucesso.");
-
-            }else{
+            if ($pagamento) {
+                $processar =  $this->agenda->processarMudancaStatus( $a->id, $a, 'consulta');
+                $user = auth()->user();
+                ActivityLog::log('CRIAR', "{$user->name} criou a agenda de consulta #{$a->id} do tipo {$agendaReuniao->vc_tipo}");
+                return redirect()->route('consulta.index')->with('success', "Agendamento de consulta criado com sucesso.");
+            } else {
                 return back()->withErrors(['error' => 'Erro ao processar pagamento.']);
             }
-
         } catch (\Exception $e) {
             DB::rollback();
             return back()->withErrors(['error' => 'Erro ao criar agendamento: ' . $e->getMessage()]);
@@ -461,9 +465,8 @@ class AppointmentConsultaController extends Controller
         $factura = $this->factura->storeFactura($facturaRequest);
 
         if ($factura) {
-          return $this->pagamento->registarPagamento($request, $factura->cliente_id, $factura->id);
+            return $this->pagamento->registarPagamento($request, $factura->cliente_id, $factura->id);
         }
-
     }
 
     private function criarTarefaConsulta($agenda, $agendaConsulta)

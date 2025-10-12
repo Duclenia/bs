@@ -185,7 +185,7 @@ class Controller extends BaseController
             if ($statusAnterior !== $status) {
                 $processar =  $this->processarMudancaStatus($agenda, $statusAnterior, $status);
                 $user = auth()->user();
-                ActivityLog::log('ALTERAR', "{$user->name} alterou status da agenda #{$agenda->id} de {$statusAnterior} para {$status}");
+                ActivityLog::log('ALTERAR', "{$user->name} alterou status da agenda #{$agenda->id} de {$this->traduzirStatus($statusAnterior)} para {$this->traduzirStatus($status)}");
             }
         }
         if ($table == 'payment_receiveds') {
@@ -206,7 +206,7 @@ class Controller extends BaseController
                 }
                 $processar =  $this->processarMudancaStatus($agenda_id, $statusAnterior, $status);
                 $user = auth()->user();
-                ActivityLog::log('ALTERAR', "{$user->name} alterou status da agenda #{$agenda_id->id} de {$statusAnterior} para {$status}");
+                ActivityLog::log('ALTERAR', "{$user->name} alterou status da agenda #{$agenda_id->id} de {$this->traduzirStatus($statusAnterior)} para {$this->traduzirStatus($status)}");
             }
         }
         if ($processar) {
@@ -255,9 +255,12 @@ class Controller extends BaseController
         $traducoes = [
             'OPEN' => 'Aberto',
             'CANCEL BY CLIENT' => 'Cancelado pelo Cliente',
-            'CANCEL BY ADVOCATE' => 'Cancelado pelo Advogado',
+            'CANCEL BY ADVOCA' => 'Cancelado pelo Advogado',
             'COMPLETED' => 'Concluído',
-            'TO FORWARD' => 'Encaminhado'
+            'TO FORWARD' => 'Encaminhado',
+            'SERVED'=> 'Cliente Atendido',
+            'PENDING' => 'Pendente',
+            'CLOSED' => 'Fechado',
         ];
 
         return $traducoes[$status] ?? $status;

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Mail\AgendamentoAdvogadoEmail;
 use App\Mail\AgendamentoEmail;
 use App\Mail\DadosAcesso;
+use App\Mail\MeetingCreatedMail;
 use App\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -62,15 +64,18 @@ class AgendaNotificacao extends Model
             ]);
         }
 
-        // Enviar email de agendamento
-        $dados = self::prepararDados($agenda, $dadosEmail);
+        if ($tipo === 'novo_agendamento') {
+            Mail::to($dadosEmail['cliente_email'])->queue(new MeetingCreatedMail($dadosEmail));
+        } else {
+            $dados = self::prepararDados($agenda, $dadosEmail);
 
-        if (!empty($dados['cliente_email']) && filter_var($dados['cliente_email'], FILTER_VALIDATE_EMAIL)) {
-            Mail::to($dados['cliente_email'])->queue(new AgendamentoEmail($dados));
-        }
+            if (!empty($dados['cliente_email']) && filter_var($dados['cliente_email'], FILTER_VALIDATE_EMAIL)) {
+                Mail::to($dados['cliente_email'])->queue(new AgendamentoEmail($dados));
+            }
 
-        if (!empty($dados['advogado_email']) && filter_var($dados['advogado_email'], FILTER_VALIDATE_EMAIL)) {
-            Mail::to($dados['advogado_email'])->queue(new AgendamentoEmail($dados));
+            if (!empty($dados['advogado_email']) && filter_var($dados['advogado_email'], FILTER_VALIDATE_EMAIL)) {
+                Mail::to($dados['advogado_email'])->queue(new AgendamentoAdvogadoEmail($dados));
+            }
         }
         return true;
     }
