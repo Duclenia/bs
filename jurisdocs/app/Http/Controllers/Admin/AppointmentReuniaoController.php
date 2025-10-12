@@ -25,13 +25,9 @@ class AppointmentReuniaoController extends Controller
     private $pagamento;
     private $agenda;
 
-    public function __construct(AppointmentController $agenda,Cliente $cliente, ClienteController $client, PagamentoController $pagamento,  FacturaController $factura)
+    public function __construct()
     {
-        $this->cliente = $cliente;
-        $this->clienteAgenda = $client;
-        $this->factura = $factura;
-        $this->pagamento = $pagamento;
-        $this->agenda=$agenda;
+        $this->cliente = new Cliente();
     }
 
 
@@ -96,30 +92,38 @@ class AppointmentReuniaoController extends Controller
                 $this->criarTarefaReuniao($a, $agendaReuniao);
             }
 
+            $pagamento = null;
             if ($agendaReuniao && $request->custo > 0) {
-               $pagamento=  $this->processarPagamento($request, $agendaReuniao);
+                if ($request->registrar_pagamento == '1') {
+                    $pagamento = $this->processarPagamento($request, $agendaReuniao);
+                } else {
+                    // Apenas gerar fatura sem registrar pagamento
+                    $factura = $this->gerarApenasFactura($request, $agendaReuniao);
+                    $pagamento = $factura ? true : false; // Considera como sucesso se a fatura foi gerada
+                }
+            } else {
+                $pagamento = true; // Sem custo, continua normalmente
             }
 
-            if($pagamento){
-                 $processar =  $this->agenda->processarMudancaStatus( $a->id, $a, 'reunião');
+            if ($pagamento || $factura) {
+                $processar =  $this->agenda->processarMudancaStatus($a->id, $a, 'reunião');
                 $user = auth()->user();
                 ActivityLog::log('CRIAR', "{$user->name} criou a agenda de reunião #{$a->id} do tipo {$agendaReuniao->vc_motivo}");
 
-             return redirect()->route('reuniao.index')->with('success', "Agendamento de reunião criado com sucesso.");
-
-            }else{
+                return redirect()->route('reuniao.index')->with('success', "Agendamento de reunião criado com sucesso.");
+            } else {
                 return back()->withErrors(['error' => 'Erro ao processar pagamento.']);
             }
-
         } catch (\Exception $e) {
             DB::rollback();
             return back()->withErrors(['error' => 'Erro ao criar agendamento: ' . $e->getMessage()]);
         }
     }
 
+
     public function processarPagamento(Request $request, AgendamentoReuniao $a_reuniao)
     {
-         $custo = preg_replace('/\x{00A0}|\s/u', '', $request->custo);
+        $custo = preg_replace('/\x{00A0}|\s/u', '', $request->custo);
 
         $facturaData = [
             'client_id' => $a_reuniao->agenda->cliente_id,
@@ -147,6 +151,35 @@ class AppointmentReuniaoController extends Controller
         if ($factura) {
             return $this->pagamento->registarPagamento($request, $factura->cliente_id, $factura->id);
         }
+    }
+
+    public function gerarApenasFactura(Request $request, AgendamentoReuniao $a_reuniao)
+    {
+        $custo = preg_replace('/\x{00A0}|\s/u', '', $request->custo);
+
+        $facturaData = [
+            'client_id' => $a_reuniao->agenda->cliente_id,
+            'agenda_id' => $a_reuniao->agenda_id,
+            'inc_Date' => date('Y-m-d'),
+            'due_Date' => date('Y-m-d', strtotime('+30 days')),
+            'subTotal' => intval($custo),
+            'total' => intval($custo),
+            'taxVal' => 0,
+            'tex_type' => 'none',
+            'tax' => 0,
+            'note' => 'Factura gerada automaticamente para reunião',
+            'invoice_id' => $this->factura->generateInvoice(),
+            'invoice_items' => [[
+                'description' => 'Reunião - ' . $a_reuniao->vc_motivo,
+                'services' => 2,
+                'rate' => intval($custo),
+                'qty' => 1,
+                'amount' => intval($custo),
+            ]]
+        ];
+        $facturaRequest = new Request($facturaData);
+        $factura = $this->factura->storeFactura($facturaRequest);
+        return true;
     }
 
     public function show($id)
@@ -333,7 +366,7 @@ class AppointmentReuniaoController extends Controller
                 $nestedData['date_time'] = date(LogActivity::commonDateFromatType(), strtotime($term->data)) . ' ' . date('H:i', strtotime($term->hora));
                 $nestedData['advogado'] = htmlspecialchars($term->nome_advogado . ' ' . $term->apelido_advogado);
                 $nestedData['vc_entidade'] = htmlspecialchars($term->vc_entidade);
-                $nestedData['status_pagamento'] = $term->status_pagamento;
+                $nestedData['status_pagamento'] = ($term->status_pagamento)? $term->status_pagamento:'Não Realizado';
 
                 $paymentApproved = $term->status_pagamento === 'Aprovado';
 

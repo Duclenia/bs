@@ -65,11 +65,25 @@ function collectAgendaData(formData) {
 }
 
 function collectPaymentData(formData) {
-    const paymentFields = ['valor_consulta', 'forma_pagamento', 'referencia_pagamento', 'observacoes_pagamento'];
+    const paymentFields = ['custo', 'registrar_pagamento', 'forma_pagamento', 'observacoes_pagamento'];
     paymentFields.forEach(field => {
         const element = document.querySelector(`[name="${field}"]`);
-        if (element) formData.append(field, element.value);
+        if (element) {
+            if (element.type === 'radio') {
+                if (element.checked) {
+                    formData.append(field, element.value);
+                }
+            } else {
+                formData.append(field, element.value);
+            }
+        }
     });
+    
+    // Adicionar comprovativo se existir
+    const comprovativo = document.querySelector('[name="comprovativo"]');
+    if (comprovativo && comprovativo.files[0]) {
+        formData.append('comprovativo', comprovativo.files[0]);
+    }
 }
 
 async function processAgendamentoAsync(formData) {

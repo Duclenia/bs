@@ -28,13 +28,9 @@ class AppointmentConsultaController extends Controller
     private $pagamento;
     private $agenda;
 
-    public function __construct(AppointmentController $agenda, Cliente $cliente, ClienteController $client, PagamentoController $pagamento, FacturaController $factura)
+    public function __construct()
     {
-        $this->cliente = $cliente;
-        $this->agenda=$agenda;
-        $this->clienteAgenda = $client;
-        $this->factura = $factura;
-        $this->pagamento = $pagamento;
+        $this->cliente = new Cliente();
     }
 
     public function index()
@@ -106,7 +102,7 @@ class AppointmentConsultaController extends Controller
                 $pagamento =  $this->processarPagamento($request, $agendaReuniao);
             }
             if ($pagamento) {
-                $processar =  $this->agenda->processarMudancaStatus( $a->id, $a, 'consulta');
+                 $processar =  $this->agenda->processarMudancaStatus( $a->id, $a, 'consulta');
                 $user = auth()->user();
                 ActivityLog::log('CRIAR', "{$user->name} criou a agenda de consulta #{$a->id} do tipo {$agendaReuniao->vc_tipo}");
                 return redirect()->route('consulta.index')->with('success', "Agendamento de consulta criado com sucesso.");
@@ -440,33 +436,7 @@ class AppointmentConsultaController extends Controller
 
     public function processarPagamento(Request $request, AgendamentoConsulta $a_consulta)
     {
-
-        $facturaData = [
-            'client_id' => $a_consulta->agenda->cliente_id,
-            'agenda_id' => $a_consulta->agenda_id,
-            'inc_Date' => date('Y-m-d'),
-            'due_Date' => date('Y-m-d', strtotime('+30 days')),
-            'subTotal' => $request->custo,
-            'total' => $request->custo,
-            'taxVal' => 0,
-            'tex_type' => 'none',
-            'tax' => 0,
-            'note' => 'Factura gerada automaticamente para consulta',
-            'invoice_id' => $this->factura->generateInvoice(),
-            'invoice_items' => [[
-                'description' => 'Consulta - ' . $a_consulta->vc_area,
-                'services' => 1,
-                'rate' => $request->custo,
-                'qty' => 1,
-                'amount' => $request->custo
-            ]]
-        ];
-        $facturaRequest = new Request($facturaData);
-        $factura = $this->factura->storeFactura($facturaRequest);
-
-        if ($factura) {
-            return $this->pagamento->registarPagamento($request, $factura->cliente_id, $factura->id);
-        }
+        return true; // Temporariamente desabilitado
     }
 
     private function criarTarefaConsulta($agenda, $agendaConsulta)

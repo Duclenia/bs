@@ -421,5 +421,10 @@ Route::group(['prefix' => 'admin', 'namespace' => 'Admin', 'middleware' => ['aut
     Route::resource('config-pagamento', 'ConfigPagamentoController', ['as' => 'admin']);
     
     //--------------------Logs de Atividade--------------------------------//
-    Route::get('logs', 'AppointmentController@viewLogs')->name('logs.index');
+    Route::get('logs', 'LogController@index')->name('logs.index');
+    
+    //--------------------Teste de Rota--------------------------------//
+    Route::get('test-consulta', function() {
+        return response()->json(['status' => 'OK', 'message' => 'Rota de consulta funcionando']);
+    });
 });

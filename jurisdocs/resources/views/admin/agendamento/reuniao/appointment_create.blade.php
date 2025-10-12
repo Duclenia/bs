@@ -208,7 +208,7 @@
                                 </div>
                                 <div class="step-item" id="step-3-indicator">
                                     <div class="step-number">3</div>
-                                    <div class="step-title">Pagamento</div>
+                                    <div class="step-title">Opções de Pagamento</div>
                                 </div>
                             </div>
 
@@ -219,7 +219,7 @@
                                 </div>
                                 <div class="step-item" id="step-2-existing-indicator">
                                     <div class="step-number">2</div>
-                                    <div class="step-title">Pagamento</div>
+                                    <div class="step-title">Opções de Pagamento</div>
                                 </div>
                             </div>
                             <br>
@@ -487,6 +487,9 @@
 
                 setTimeout(() => {
                     setupTermsListeners();
+                    if (window.togglePaymentFields) {
+                        window.togglePaymentFields();
+                    }
                 }, 50);
             }
 
@@ -580,7 +583,9 @@
                 }
 
                 setTimeout(() => {
-
+                    if (window.togglePaymentFields) {
+                        window.togglePaymentFields();
+                    }
                 }, 50);
             }
             // Função para configurar listeners do pagamento
@@ -707,6 +712,96 @@
                     formatCurrency(this);
                 });
             }
+
+            // Controlar exibição dos campos de pagamento
+            window.togglePaymentFields = function() {
+                // Para novo cliente
+                const newRegistrarSim = document.getElementById('new_registrar_sim');
+                const newRegistrarNao = document.getElementById('new_registrar_nao');
+                const newPaymentFields = document.getElementById('new_payment_fields');
+                const newFormaSelect = document.getElementById('new_forma_pagamento');
+                const newComprovativo = document.getElementById('new_comprovativo');
+
+                if (newRegistrarSim && newRegistrarNao && newPaymentFields) {
+                    const showNewFields = newRegistrarSim.checked;
+                    newPaymentFields.style.display = showNewFields ? 'block' : 'none';
+                    
+                    // Mostrar/esconder aviso
+                    const newNotice = document.getElementById('new_invoice_only_notice');
+                    if (newNotice) {
+                        newNotice.style.display = newRegistrarNao.checked ? 'block' : 'none';
+                    }
+                    
+                    if (newFormaSelect) {
+                        newFormaSelect.required = showNewFields;
+                    }
+                    if (newComprovativo) {
+                        newComprovativo.required = showNewFields;
+                    }
+                }
+
+                // Para cliente existente
+                const existingRegistrarSim = document.getElementById('existing_registrar_sim');
+                const existingRegistrarNao = document.getElementById('existing_registrar_nao');
+                const existingPaymentFields = document.getElementById('existing_payment_fields');
+                const existingFormaSelect = document.getElementById('existing_forma_pagamento');
+                const existingComprovativo = document.getElementById('existing_comprovativo');
+
+                if (existingRegistrarSim && existingRegistrarNao && existingPaymentFields) {
+                    const showExistingFields = existingRegistrarSim.checked;
+                    existingPaymentFields.style.display = showExistingFields ? 'block' : 'none';
+                    
+                    // Mostrar/esconder aviso
+                    const existingNotice = document.getElementById('existing_invoice_only_notice');
+                    if (existingNotice) {
+                        existingNotice.style.display = existingRegistrarNao.checked ? 'block' : 'none';
+                    }
+                    
+                    if (existingFormaSelect) {
+                        existingFormaSelect.required = showExistingFields;
+                    }
+                    if (existingComprovativo) {
+                        existingComprovativo.required = showExistingFields;
+                    }
+                }
+            }
+
+            // Event listeners para os radio buttons de pagamento
+            document.addEventListener('change', function(e) {
+                if (e.target.name === 'registrar_pagamento') {
+                    togglePaymentFields();
+                    
+                    // Atualizar validação dos formulários
+                    const isNewClient = document.getElementById('test5').checked;
+                    const registrarPagamento = e.target.value === '1';
+                    
+                    if (isNewClient) {
+                        updateFormValidation('new', registrarPagamento);
+                    } else {
+                        updateFormValidation('existing', registrarPagamento);
+                    }
+                }
+            });
+            
+            // Função para atualizar validação do formulário
+            function updateFormValidation(type, requirePayment) {
+                const formaSelect = document.getElementById(type + '_forma_pagamento');
+                const comprovativo = document.getElementById(type + '_comprovativo');
+                
+                if (formaSelect) {
+                    formaSelect.required = requirePayment;
+                }
+                if (comprovativo) {
+                    comprovativo.required = requirePayment;
+                }
+            }
+
+            // Inicializar estado dos campos
+            setTimeout(function() {
+                if (window.togglePaymentFields) {
+                    window.togglePaymentFields();
+                }
+            }, 100);
         });
     </script>
 

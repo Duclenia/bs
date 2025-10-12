@@ -487,12 +487,7 @@ class AppointmentController extends Controller
         }
     }
 
-    public function viewLogs()
-    {
-        $logs = ActivityLog::with('user')->orderBy('created_at', 'desc')->get();
 
-        return view('admin.logs.index', compact('logs'));
-    }
 
     public function processarMudancaStatus($agenda_id, $agenda, $tipo_agenda)
     {

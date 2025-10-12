@@ -7,35 +7,53 @@
             <span class="input-group-addon">AOA</span>
         </div>
     </div>
+    
+    <div class="col-md-6 form-group">
+        <label>Deseja registrar o pagamento agora?<span class="text-danger">*</span></label>
+        <div>
+            <label class="radio-inline">
+                <input type="radio" name="registrar_pagamento" value="1" id="new_registrar_sim" required> Sim
+            </label>
+            <label class="radio-inline">
+                <input type="radio" name="registrar_pagamento" value="0" id="new_registrar_nao" required> Não (apenas gerar fatura)
+            </label>
+        </div>
+        <small class="text-muted">Se escolher "Não", apenas a fatura será gerada sem registrar o pagamento.</small>
+        <div id="new_invoice_only_notice" class="alert alert-info" style="display: none; margin-top: 10px;">
+            <i class="fa fa-info-circle"></i> Apenas a fatura será gerada. O pagamento poderá ser registrado posteriormente.
+        </div>
+    </div>
 @endif
 
-<div class="col-md-6">
-    <div class="form-group">
-        <label>Forma de Pagamento<span class="text-danger">*</span></label>
-        <select class="form-control" name="forma_pagamento" id="new_forma_pagamento" required>
-            <option value="">Selecione...</option>
-            <option value="dinheiro">Dinheiro</option>
-            <option value="transferencia">Transferência Bancária</option>
-            <option value="multicaixa">Multicaixa Express</option>
-            <option value="cheque">Cheque</option>
-        </select>
-    </div>
-</div>
-
-<div class="col-md-12">
-    <div class="form-group">
-        <label>Observações sobre o Pagamento</label>
-        <textarea class="form-control" name="observacoes_pagamento" id="new_observacoes_pagamento" rows="3"
-            placeholder="Informações adicionais sobre o pagamento..."></textarea>
-    </div>
-</div>
-
-<div class="col-md-12">
-    <div class="contct-info">
+<div id="new_payment_fields" style="display: none;">
+    <div class="col-md-6">
         <div class="form-group">
-            <label>Comprovativo (PDF) <span class="text-danger">*</span></label>
-            <input type="file" class="form-control" id="new_comprovativo" name="comprovativo" accept=".pdf">
-            <small class="text-muted">Apenas arquivos PDF são aceitos (máx. 10MB)</small>
+            <label>Forma de Pagamento<span class="text-danger">*</span></label>
+            <select class="form-control" name="forma_pagamento" id="new_forma_pagamento">
+                <option value="">Selecione...</option>
+                <option value="dinheiro">Dinheiro</option>
+                <option value="transferencia">Transferência Bancária</option>
+                <option value="multicaixa">Multicaixa Express</option>
+                <option value="cheque">Cheque</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="col-md-12">
+        <div class="form-group">
+            <label>Observações sobre o Pagamento</label>
+            <textarea class="form-control" name="observacoes_pagamento" id="new_observacoes_pagamento" rows="3"
+                placeholder="Informações adicionais sobre o pagamento..."></textarea>
+        </div>
+    </div>
+
+    <div class="col-md-12">
+        <div class="contct-info">
+            <div class="form-group">
+                <label>Comprovativo (PDF) <span class="text-danger">*</span></label>
+                <input type="file" class="form-control" id="new_comprovativo" name="comprovativo" accept=".pdf">
+                <small class="text-muted">Apenas arquivos PDF são aceitos (máx. 10MB)</small>
+            </div>
         </div>
     </div>
 </div>
