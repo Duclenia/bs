@@ -211,6 +211,8 @@
                                                 <span class="badge badge-success">Aprovado</span>
                                             @elseif ($appointment->status == 'Rejeitado')
                                                 <span class="badge badge-danger">Rejeitado</span>
+                                             @elseif ($appointment->status == 'Em análise')
+                                                <span class="badge badge-danger">Em Análise</span>
                                             @else
                                                 <span class="badge badge-warning">Pendente</span>
                                             @endif

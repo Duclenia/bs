@@ -498,12 +498,12 @@
                 const newTermsChecked = document.getElementById('new_it_termo')?.checked || false;
                 const existingTermsChecked = document.getElementById('existing_it_termo')?.checked || false;
 
-                if (btnSubmitExisting) {
-                    btnSubmitExisting.disabled = !newTermsChecked;
-                }
-
                 if (btnSubmit) {
                     btnSubmit.disabled = !existingTermsChecked;
+                }
+
+                if (btnSubmitExisting) {
+                    btnSubmitExisting.disabled = !newTermsChecked;
                 }
             }
 
@@ -556,6 +556,7 @@
                 // Reconfigurar após mudança
                 setTimeout(() => {
                     setupTermsListeners();
+                    toggleSaveButtons(); // Inicializar estado dos botões
                     // Inicializar Select2 baseado no tipo de cliente
 
                 }, 50);
@@ -583,6 +584,8 @@
                 }
 
                 setTimeout(() => {
+                    setupTermsListeners();
+                    toggleSaveButtons(); // Inicializar estado dos botões
                     if (window.togglePaymentFields) {
                         window.togglePaymentFields();
                     }
@@ -593,6 +596,10 @@
             // Event listeners para radio buttons
             if (newClientRadio) newClientRadio.addEventListener('change', toggleClientType);
             if (existingClientRadio) existingClientRadio.addEventListener('change', toggleClientType);
+
+            // Inicializar estado dos botões na carga da página
+            setupTermsListeners();
+            toggleSaveButtons();
 
             // Event listeners para os indicadores de passos
             if (step1Indicator) {
@@ -725,13 +732,13 @@
                 if (newRegistrarSim && newRegistrarNao && newPaymentFields) {
                     const showNewFields = newRegistrarSim.checked;
                     newPaymentFields.style.display = showNewFields ? 'block' : 'none';
-                    
+
                     // Mostrar/esconder aviso
                     const newNotice = document.getElementById('new_invoice_only_notice');
                     if (newNotice) {
                         newNotice.style.display = newRegistrarNao.checked ? 'block' : 'none';
                     }
-                    
+
                     if (newFormaSelect) {
                         newFormaSelect.required = showNewFields;
                     }
@@ -750,13 +757,13 @@
                 if (existingRegistrarSim && existingRegistrarNao && existingPaymentFields) {
                     const showExistingFields = existingRegistrarSim.checked;
                     existingPaymentFields.style.display = showExistingFields ? 'block' : 'none';
-                    
+
                     // Mostrar/esconder aviso
                     const existingNotice = document.getElementById('existing_invoice_only_notice');
                     if (existingNotice) {
                         existingNotice.style.display = existingRegistrarNao.checked ? 'block' : 'none';
                     }
-                    
+
                     if (existingFormaSelect) {
                         existingFormaSelect.required = showExistingFields;
                     }
@@ -770,11 +777,11 @@
             document.addEventListener('change', function(e) {
                 if (e.target.name === 'registrar_pagamento') {
                     togglePaymentFields();
-                    
+
                     // Atualizar validação dos formulários
                     const isNewClient = document.getElementById('test5').checked;
                     const registrarPagamento = e.target.value === '1';
-                    
+
                     if (isNewClient) {
                         updateFormValidation('new', registrarPagamento);
                     } else {
@@ -782,12 +789,12 @@
                     }
                 }
             });
-            
+
             // Função para atualizar validação do formulário
             function updateFormValidation(type, requirePayment) {
                 const formaSelect = document.getElementById(type + '_forma_pagamento');
                 const comprovativo = document.getElementById(type + '_comprovativo');
-                
+
                 if (formaSelect) {
                     formaSelect.required = requirePayment;
                 }

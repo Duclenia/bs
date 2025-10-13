@@ -28,6 +28,9 @@ class AppointmentReuniaoController extends Controller
     public function __construct()
     {
         $this->cliente = new Cliente();
+        $this->factura = new FacturaController();
+        $this->pagamento = new PagamentoController(new FacturaController());
+        $this->agenda = new Agenda();
     }
 
 
@@ -106,7 +109,6 @@ class AppointmentReuniaoController extends Controller
             }
 
             if ($pagamento || $factura) {
-                $processar =  $this->agenda->processarMudancaStatus($a->id, $a, 'reunião');
                 $user = auth()->user();
                 ActivityLog::log('CRIAR', "{$user->name} criou a agenda de reunião #{$a->id} do tipo {$agendaReuniao->vc_motivo}");
 
@@ -149,7 +151,7 @@ class AppointmentReuniaoController extends Controller
         $factura = $this->factura->storeFactura($facturaRequest);
 
         if ($factura) {
-            return $this->pagamento->registarPagamento($request, $factura->cliente_id, $factura->id);
+            return $this->pagamento->registarPagamento($request, $a_reuniao->agenda->cliente_id, $factura->id);
         }
     }
 

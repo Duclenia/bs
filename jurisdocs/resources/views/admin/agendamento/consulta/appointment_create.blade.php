@@ -488,12 +488,12 @@
                 const newTermsChecked = document.getElementById('new_it_termo')?.checked || false;
                 const existingTermsChecked = document.getElementById('existing_it_termo')?.checked || false;
 
-                if (btnSubmitExisting) {
-                    btnSubmitExisting.disabled = !newTermsChecked;
-                }
-
                 if (btnSubmit) {
                     btnSubmit.disabled = !existingTermsChecked;
+                }
+
+                if (btnSubmitExisting) {
+                    btnSubmitExisting.disabled = !newTermsChecked;
                 }
             }
 
@@ -546,6 +546,7 @@
                 // Reconfigurar após mudança
                 setTimeout(() => {
                     setupTermsListeners();
+                    toggleSaveButtons(); // Inicializar estado dos botões
                 }, 50);
             }
 
@@ -572,12 +573,17 @@
 
                 setTimeout(() => {
                     setupTermsListeners();
+                    toggleSaveButtons(); // Inicializar estado dos botões
                 }, 50);
             }
 
             // Event listeners para radio buttons
             if (newClientRadio) newClientRadio.addEventListener('change', toggleClientType);
             if (existingClientRadio) existingClientRadio.addEventListener('change', toggleClientType);
+            
+            // Inicializar estado dos botões na carga da página
+            setupTermsListeners();
+            toggleSaveButtons();
 
             // Event listeners para os indicadores de passos
             if (step1Indicator) {
@@ -690,6 +696,71 @@
                     formatCurrency(this);
                 });
             }
+
+            // Controlar exibição dos campos de pagamento
+            window.togglePaymentFields = function() {
+                // Para novo cliente
+                const newRegistrarSim = document.getElementById('new_registrar_sim');
+                const newRegistrarNao = document.getElementById('new_registrar_nao');
+                const newPaymentFields = document.getElementById('new_payment_fields');
+                const newFormaSelect = document.getElementById('new_forma_pagamento');
+                const newComprovativo = document.getElementById('new_comprovativo');
+
+                if (newRegistrarSim && newRegistrarNao && newPaymentFields) {
+                    const showNewFields = newRegistrarSim.checked;
+                    newPaymentFields.style.display = showNewFields ? 'block' : 'none';
+
+                    const newNotice = document.getElementById('new_invoice_only_notice');
+                    if (newNotice) {
+                        newNotice.style.display = newRegistrarNao.checked ? 'block' : 'none';
+                    }
+
+                    if (newFormaSelect) {
+                        newFormaSelect.required = showNewFields;
+                    }
+                    if (newComprovativo) {
+                        newComprovativo.required = showNewFields;
+                    }
+                }
+
+                // Para cliente existente
+                const existingRegistrarSim = document.getElementById('existing_registrar_sim');
+                const existingRegistrarNao = document.getElementById('existing_registrar_nao');
+                const existingPaymentFields = document.getElementById('existing_payment_fields');
+                const existingFormaSelect = document.getElementById('existing_forma_pagamento');
+                const existingComprovativo = document.getElementById('existing_comprovativo');
+
+                if (existingRegistrarSim && existingRegistrarNao && existingPaymentFields) {
+                    const showExistingFields = existingRegistrarSim.checked;
+                    existingPaymentFields.style.display = showExistingFields ? 'block' : 'none';
+
+                    const existingNotice = document.getElementById('existing_invoice_only_notice');
+                    if (existingNotice) {
+                        existingNotice.style.display = existingRegistrarNao.checked ? 'block' : 'none';
+                    }
+
+                    if (existingFormaSelect) {
+                        existingFormaSelect.required = showExistingFields;
+                    }
+                    if (existingComprovativo) {
+                        existingComprovativo.required = showExistingFields;
+                    }
+                }
+            }
+
+            // Event listeners para os radio buttons de pagamento
+            document.addEventListener('change', function(e) {
+                if (e.target.name === 'registrar_pagamento') {
+                    window.togglePaymentFields();
+                }
+            });
+
+            // Inicializar campos de pagamento
+            setTimeout(() => {
+                if (window.togglePaymentFields) {
+                    window.togglePaymentFields();
+                }
+            }, 100);
         });
     </script>
 
