@@ -97,9 +97,7 @@ class PagamentoController extends Controller
 
     public function uploadComprovativo(Request $request)
     {
-        $request->validate([
-            'comprovativo' => 'required|file|mimes:pdf|max:10240'
-        ]);
+
 
         try {
             $file = $request->file('comprovativo');

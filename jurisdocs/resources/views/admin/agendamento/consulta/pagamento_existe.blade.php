@@ -1,7 +1,4 @@
 
-
-<h4><i class="fa fa-credit-card"></i> Informações de Pagamento</h4>
-
 @if (auth()->user()->user_type === 'SuperAdmin')
     <div class="col-md-6 form-group">
         <label for="existing_custo">Custo da Consulta<span class="text-danger">*</span></label>
@@ -11,27 +8,29 @@
             <span class="input-group-addon">AOA</span>
         </div>
     </div>
-
+    
     <div class="col-md-6 form-group">
-        <label>Registrar Pagamento?<span class="text-danger">*</span></label>
+        <label>Deseja registrar o pagamento agora?<span class="text-danger">*</span></label>
         <div>
             <label class="radio-inline">
-                <input type="radio" name="registrar_pagamento" id="existing_registrar_sim" value="1" checked>
-                Sim, registrar pagamento
+                <input type="radio" name="registrar_pagamento" value="1" id="existing_registrar_sim" required> Sim
             </label>
             <label class="radio-inline">
-                <input type="radio" name="registrar_pagamento" id="existing_registrar_nao" value="0">
-                Não, apenas gerar fatura
+                <input type="radio" name="registrar_pagamento" value="0" id="existing_registrar_nao" required> Não (apenas gerar fatura)
             </label>
+        </div>
+        <small class="text-muted">Se escolher "Não", apenas a fatura será gerada sem registrar o pagamento.</small>
+        <div id="existing_invoice_only_notice" class="alert alert-info" style="display: none; margin-top: 10px;">
+            <i class="fa fa-info-circle"></i> Apenas a fatura será gerada. O pagamento poderá ser registrado posteriormente.
         </div>
     </div>
 @endif
 
-<div id="existing_payment_fields" style="display: block;">
+<div id="existing_payment_fields" style="display: none;">
     <div class="col-md-6">
         <div class="form-group">
             <label>Forma de Pagamento<span class="text-danger">*</span></label>
-            <select class="form-control" name="forma_pagamento" id="existing_forma_pagamento" required>
+            <select class="form-control" name="forma_pagamento" id="existing_forma_pagamento">
                 <option value="">Selecione...</option>
                 <option value="dinheiro">Dinheiro</option>
                 <option value="transferencia">Transferência Bancária</option>
@@ -68,13 +67,6 @@
     </div>
 </div>
 
-<div id="existing_invoice_only_notice" class="col-md-12" style="display: none;">
-    <div class="alert alert-info">
-        <i class="fa fa-info-circle"></i>
-        <strong>Apenas Fatura:</strong> Será gerada apenas a fatura. O pagamento deverá ser registrado posteriormente.
-    </div>
-</div>
-
 <div class="row">
     <div class="col-md-12 form-group">
         <div class="form-check">
@@ -91,4 +83,3 @@
         </div>
     </div>
 </div>
-

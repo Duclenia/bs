@@ -244,7 +244,7 @@
 
                                 <!-- Cliente Existente - Etapa 2: Pagamento -->
                                 <div class="row exists" id="existing-client-step2" style="display: none;">
-                                    @include('admin.agendamento.reuniao.pagamento_existe')
+                                    @include('admin.agendamento.consulta.pagamento_existe')
 
                                     <div class="row">
                                         <div class="col-md-12">
@@ -720,6 +720,9 @@
                     }
                     if (newComprovativo) {
                         newComprovativo.required = showNewFields;
+                        if (!showNewFields) {
+                            newComprovativo.value = '';
+                        }
                     }
                 }
 
@@ -744,6 +747,9 @@
                     }
                     if (existingComprovativo) {
                         existingComprovativo.required = showExistingFields;
+                        if (!showExistingFields) {
+                            existingComprovativo.value = '';
+                        }
                     }
                 }
             }
@@ -752,6 +758,25 @@
             document.addEventListener('change', function(e) {
                 if (e.target.name === 'registrar_pagamento') {
                     window.togglePaymentFields();
+                }
+            });
+
+            // Debug: verificar se o arquivo está sendo enviado
+            document.getElementById('add_appointment').addEventListener('submit', function(e) {
+                const comprovativo = document.getElementById('new_comprovativo');
+                if (comprovativo && comprovativo.files.length > 0) {
+                    console.log('Arquivo selecionado:', comprovativo.files[0].name);
+                } else {
+                    console.log('Nenhum arquivo selecionado');
+                }
+            });
+
+            document.getElementById('add_appointment_existent').addEventListener('submit', function(e) {
+                const comprovativo = document.getElementById('existing_comprovativo');
+                if (comprovativo && comprovativo.files.length > 0) {
+                    console.log('Arquivo selecionado (existente):', comprovativo.files[0].name);
+                } else {
+                    console.log('Nenhum arquivo selecionado (existente)');
                 }
             });
 

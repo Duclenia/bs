@@ -31,6 +31,8 @@ class StoreAppointment extends FormRequest
               'mobile' => 'required',
               'date' => 'required',
               'time' => 'required',
+
+
         ];
     }
       public function messages()
@@ -42,6 +44,7 @@ class StoreAppointment extends FormRequest
               'mobile.required' => 'Por favor, insere o nº de telefone.',
               'date.required' => 'Por favor, insere a data.',
               'time.required' => 'Por favor, insere a hora',
+             
 
         ];
     }

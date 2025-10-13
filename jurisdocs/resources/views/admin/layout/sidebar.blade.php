@@ -21,7 +21,7 @@
                     <li><a href="{{ url('cliente/processos') }}"><i class="fa fa-gavel"></i> Meus Processos</a></li>
                 @endif
 
-                <li><a><i class="fa fa-money"></i> {{ __('Agendamentos') }} <span class="fa fa-chevron-down"></span></a>
+                <li><a><i class="fa fa-tasks"></i> {{ __('Agendamentos') }} <span class="fa fa-chevron-down"></span></a>
                     <ul class="nav child_menu">
                         <li><a href="{{ route('cliente.reuniao.index') }}">{{ __('form reuniao') }}</a></li>
                         <li><a href="{{ route('cliente.consulta.index') }}">{{ __('form consulta') }}</a>
@@ -32,7 +32,7 @@
 
                 <li><a href="{{ route('cliente.servicos') }}"><i class="fa fa-cogs"></i> Tabela de Emolumento</a></li>
 
-                <li><a href="{{ url('admin/facturaz/cliente') }}"><i class="fa fa-gavel"></i> {{ __('Invoice') }}</a>
+                <li><a href="{{ url('admin/facturaz/cliente') }}"><i class="fa fa-money"></i> {{ __('Invoice') }}</a>
                 </li>
             @endif
             @if (auth()->user()->user_type == 'ADV')
@@ -48,7 +48,7 @@
 
 
             @if (auth()->user()->can('service_list') || auth()->user()->can('invoice_list'))
-                <li><a><i class="fa fa-money"></i> {{ __('Agendamentos') }} <span
+                <li><a><i class="fa fa-tasks"></i> {{ __('Agendamentos') }} <span
                             class="fa fa-chevron-down"></span></a>
                     <ul class="nav child_menu">
                         @can('service_list')

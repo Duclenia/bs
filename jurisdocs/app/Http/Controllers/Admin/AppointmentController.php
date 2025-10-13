@@ -107,7 +107,8 @@ class AppointmentController extends Controller
 
     public function store(StoreAppointment $request)
     {
-        try {
+     
+      /*   try { */
             $agenda = $this->criarAgenda($request);
 
             $clienteNome = $agenda->cliente;
@@ -119,9 +120,9 @@ class AppointmentController extends Controller
             } else {
                 return $this->agendaConsulta->store($agenda, $request);
             }
-        } catch (\Exception $e) {
+      /*   } catch (\Exception $e) {
             return back()->withErrors(['error' => 'Erro ao criar agendamento: ' . $e->getMessage()])->withInput();
-        }
+        } */
     }
 
     private function criarAgenda(StoreAppointment $request): Agenda
@@ -489,52 +490,5 @@ class AppointmentController extends Controller
 
 
 
-    public function processarMudancaStatus($agenda_id, $agenda, $tipo_agenda)
-    {
-        $agenda = Agenda::with(['cliente', 'advogado'])->find($agenda_id);
-        $clienteNome = $agenda->cliente ? $agenda->cliente->nome : 'Cliente';
-        $advogadoNome = $agenda->advogado && $agenda->advogado->admin && $agenda->advogado->admin->pessoasingular
-            ? $agenda->advogado->admin->pessoasingular->nome . ' ' . $agenda->advogado->admin->pessoasingular->sobrenome
-            : 'Advogado';
-        $cliente_email = $agenda->cliente ? $agenda->cliente->user->email : 'Cliente';
-        $dataFormatada = date('d/m/Y H:i', strtotime($agenda->data . ' ' . $agenda->hora));
 
-        $mensagem = "Agendamento criado para {$clienteNome} com {$advogadoNome} em {$dataFormatada}";
-        $titulo = "Agendamento Criado";
-
-        $dadosEmail = [
-            'cliente_email' => $cliente_email,
-            'advogado_nome' => $advogadoNome,
-            'assunto' => "Criar Agendamento {$tipo_agenda}",
-            'cliente_nome' => $clienteNome,
-            'data_agendamento' => $agenda->data ? date('d/m/Y H:i', strtotime($agenda->data . ' ' . $agenda->hora)) : 'Data não disponível',
-            'status' => $this->traduzirStatus($agenda->activo),
-            'plataforma' => $agenda->vc_plataforma,
-            'join_url' => $agenda->join_url,
-        ];
-
-        return AgendaNotificacao::criarNotificacao(
-            $agenda->id,
-            'novo_agendamento',
-            $mensagem,
-            $titulo,
-            $dadosEmail
-        );
-    }
-
-    public function traduzirStatus($status)
-    {
-        $traducoes = [
-            'OPEN' => 'Aberto',
-            'CANCEL BY CLIENT' => 'Cancelado pelo Cliente',
-            'CANCEL BY ADVOCA' => 'Cancelado pelo Advogado',
-            'COMPLETED' => 'Concluído',
-            'TO FORWARD' => 'Encaminhado',
-            'SERVED' => 'Cliente Atendido',
-            'PENDING' => 'Pendente',
-            'CLOSED' => 'Fechado',
-        ];
-
-        return $traducoes[$status] ?? $status;
-    }
 }

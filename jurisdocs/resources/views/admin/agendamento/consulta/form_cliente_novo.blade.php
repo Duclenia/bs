@@ -1,3 +1,4 @@
+<input type="hidden" name="new_client" value="1">
 <div class="row">
     <div class="col-md-6 form-group">
         <label for="tipo_consulta">Tipo de Consulta <span class="text-danger">*</span></label>

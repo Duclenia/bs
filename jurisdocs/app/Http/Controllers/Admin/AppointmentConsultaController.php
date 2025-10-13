@@ -78,6 +78,10 @@ class AppointmentConsultaController extends Controller
 
     public function store(Agenda $a, StoreAppointment $request)
     {
+        // Validação customizada do comprovativo
+        if ($request->registrar_pagamento == '1' && !$request->hasFile('comprovativo')) {
+            return back()->withErrors(['comprovativo' => 'O comprovativo é obrigatório quando escolher registrar pagamento.'])->withInput();
+        }
 
         try {
             $documentPath = null;
@@ -118,10 +122,13 @@ class AppointmentConsultaController extends Controller
 
                 $user = auth()->user();
                 ActivityLog::log('CRIAR', "{$user->name} criou a agenda de consulta #{$a->id} do tipo {$agendaReuniao->vc_tipo}");
+                $processar =  $this->processarMudancaStatus($a->id, $a, 'consulta');
                 return redirect()->route('consulta.index')->with('success', "Agendamento de consulta criado com sucesso.");
             } else {
                 return back()->withErrors(['error' => 'Erro ao processar pagamento.']);
             }
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return back()->withErrors($e->errors())->withInput();
         } catch (\Exception $e) {
             DB::rollback();
             return back()->withErrors(['error' => 'Erro ao criar agendamento: ' . $e->getMessage()]);
@@ -652,5 +659,53 @@ class AppointmentConsultaController extends Controller
             ->get();
 
         return response()->json($tarefas);
+    }
+     public function processarMudancaStatus($agenda_id, $agenda, $tipo_agenda)
+    {
+        $agenda = Agenda::with(['cliente', 'advogado'])->find($agenda_id);
+        $clienteNome = $agenda->cliente ? $agenda->cliente->nome : 'Cliente';
+        $advogadoNome = $agenda->advogado && $agenda->advogado->admin && $agenda->advogado->admin->pessoasingular
+            ? $agenda->advogado->admin->pessoasingular->nome . ' ' . $agenda->advogado->admin->pessoasingular->sobrenome
+            : 'Advogado';
+        $cliente_email = $agenda->cliente ? $agenda->cliente->user->email : 'Cliente';
+        $dataFormatada = date('d/m/Y H:i', strtotime($agenda->data . ' ' . $agenda->hora));
+
+        $mensagem = "Agendamento criado para {$clienteNome} com {$advogadoNome} em {$dataFormatada}";
+        $titulo = "Agendamento Criado";
+
+        $dadosEmail = [
+            'cliente_email' => $cliente_email,
+            'advogado_nome' => $advogadoNome,
+            'assunto' => "Criar Agendamento {$tipo_agenda}",
+            'cliente_nome' => $clienteNome,
+            'data_agendamento' => $agenda->data ? date('d/m/Y H:i', strtotime($agenda->data . ' ' . $agenda->hora)) : 'Data não disponível',
+            'status' => $this->traduzirStatus($agenda->activo),
+            'plataforma' => $agenda->vc_plataforma,
+            'join_url' => $agenda->join_url,
+        ];
+
+        return AgendaNotificacao::criarNotificacao(
+            $agenda->id,
+            'novo_agendamento',
+            $mensagem,
+            $titulo,
+            $dadosEmail
+        );
+    }
+
+    public function traduzirStatus($status)
+    {
+        $traducoes = [
+            'OPEN' => 'Aberto',
+            'CANCEL BY CLIENT' => 'Cancelado pelo Cliente',
+            'CANCEL BY ADVOCA' => 'Cancelado pelo Advogado',
+            'COMPLETED' => 'Concluído',
+            'TO FORWARD' => 'Encaminhado',
+            'SERVED' => 'Cliente Atendido',
+            'PENDING' => 'Pendente',
+            'CLOSED' => 'Fechado',
+        ];
+
+        return $traducoes[$status] ?? $status;
     }
 }

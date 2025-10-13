@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8">
-    <title>{{ $titulo }}</title>
+    <title>{{ $assunto }}</title>
     <style>
         body {
             font-family: Arial, sans-serif;
